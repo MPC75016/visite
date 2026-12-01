@@ -120,6 +120,14 @@ table.g th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spac
 .progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 14px}
 .progress i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
 .mini{font-size:12.5px;color:var(--mute);margin-top:4px}
+.ag{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+.ag-top{display:flex;gap:8px;align-items:center}.ag-top input{flex:1}
+.ag-del{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--bg);color:var(--mute);font:700 20px Inter}
+.ag .seg{margin-top:8px}.ag .ag-hor{margin-top:8px}
+.ag .ag-min{width:110px;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.ag .seg button.on[data-s="Présent"]{color:#14915b}.ag .seg button.on[data-s="En retard"]{color:#c77700}.ag .seg button.on[data-s="Absent"]{color:#d23b3b}
+.ag-ret{display:flex;align-items:center;gap:10px;margin-top:8px}.ag-ret input{width:110px;flex:none}.ag-ret span{color:var(--mute);font-size:14px}
+.ag-add{margin-top:2px;margin-bottom:6px}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
 .kpi{background:#fff;border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(16,40,70,.06)}
 .kpi b{display:block;font-size:24px;font-weight:800;color:var(--navy)}.kpi span{font-size:12.5px;color:var(--mute);font-weight:600}
@@ -182,8 +190,10 @@ table.g th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spac
     <div class="seg" id="presence"><button data-v="Oui">Oui</button><button data-v="Non">Non</button></div>
     <label class="f">Contrôleur / fonction</label>
     <input type="text" id="controleur" placeholder="Nom – fonction">
-    <label class="f">Agent / horaire</label>
-    <input type="text" id="agent" placeholder="Ex. 1 agent | 07h00–10h00">
+    <label class="f">Agents sur site</label>
+    <input type="hidden" id="agent">
+    <div id="agents"></div>
+    <button type="button" class="btn btn-g btn-w ag-add" id="addAgent">+ Ajouter un agent</button>
     <label class="f">État général</label>
     <input type="text" id="etat" list="etatList" placeholder="Impression générale">
     <datalist id="etatList"><option>Très bon</option><option>Bon</option><option>Moyen</option><option>Insuffisant</option></datalist>
@@ -338,7 +348,7 @@ const ZONES=[
  {z:"Organisation",items:["Matériel propre et correctement rangé","Respect des horaires et consignes"]}
 ];
 const ITEMS=[];ZONES.forEach(Z=>Z.items.forEach(t=>ITEMS.push({id:"i"+ITEMS.length,zone:Z.z,label:t})));
-const SITES=["AB ÉVREUX", "AB Raincy", "AB ROSNY", "AIGO BELLE-EPINE", "ALTERMUNDI 75004", "ALTERMUNDI 75011", "AMANIE", "ANGELINA ALMA", "Angelina Versailles", "Assata", "AU BUREAU BONNEUIL", "AU BUREAU CLAYE SOUILLY", "AU BUREAU COURTABOEUF", "AU BUREAU EVREUX", "AU BUREAU LYON PART DIEU", "AU BUREAU MASSY", "AU BUREAU ROUEN", "AU BUREAU TORCY", "AU BUREAU TROYES", "AU COMPTOIR", "AU PIED DE COCHON LGE", "AUTEUIL BRASSERIE", "BISTRO DES CHAMPS", "BK BOULOGNE", "BK Boétie", "BK CDS CUISINE", "BK CHATILLON", "BK NEUILLY", "BK OPERA", "BK REUIL-MALMAISON", "BK SAINT QUENTIN", "BK Siège broileur", "BOFINGER", "BRASSERIE BONHEUR", "BRASSERIE LIPP", "BRENDY'S BELLE EPINE", "BRENDY'S CRETEIL", "BRENDY'S VELIZY", "Brendy’s Café O'Parinor", "Bureaux maison Alfort", "BURGER KING CDS", "BURGER KING OPÉRA", "CAFE DELMAS", "CDS MENAGE", "CHIC’CHILL", "CITE RESTAURATION", "HADRENA (SPEEDPARK)", "HIPPO Aeroville", "HIPPO Arcueil", "HIPPO BELLE-EPINE", "HIPPO BONNEUIL", "HIPPO BOULOGNE", "HIPPO CLAYE-SOUILLY", "HIPPO CRETEIL", "HIPPO EVREUX", "HIPPO GENNEVILLIERS", "HIPPO Le Chesnay", "HIPPO LES 4 TEMPS", "HIPPO LYON CONFLUENCE", "HIPPO LYON PART DIEU", "HIPPO MASSY", "HIPPO Paris Bastille", "HIPPO Paris Bercy", "HIPPO Paris Les Halles", "HIPPO Paris Montparnasse", "HIPPO Paris OPERA", "HIPPO Paris Saint Lazare", "HIPPO PARIS WAGRAM", "HIPPO Place de Clichy", "HIPPO PLAISIR", "HIPPO ST HERBLAIN - NANTES", "HIPPO Torcy", "HIPPO Trappes", "Hippopotamus Soisy-sous-Montmorency", "Hôtel Norman", "Joyo Paris Opéra", "LA COUPOLE", "LA FAVORITE TURBIGO ROMAIN", "LA FLOTILLE", "LE PARADIS DU FRUIT LILLE", "LE PETIT VENISE", "LE PROCOPE", "LE SCARAMOUCHE", "LE SCILICET", "LE VAUDEVILLE", "LES BELLES PLANTES", "MAISON DU DANNEMARK", "MAISON PLISSON", "MEATPACK ROSNY", "MEATPACK BOULOGNE", "MEATPACK MANTES-LA-VILLE", "MEIDA", "MOSQUÉE CMEO D’EPINAY S/SEINE", "NAMAN - RESTAURANT PINOCCHIO", "PARADIS DU FRUIT - LYON PART-DIEU", "PITAYA LENS", "PLACESHAKER", "POLPO", "PROVIDENCE SAS", "PUBLIC HOUSE", "QUAI OUEST", "RELAIS CHRISTINE", "RESTAURANT LES DEUX STATIONS", "RIVES DE SEINE - L'ÎLE", "ROUCHERAYE RESTAURATIO", "SARL BE LEMON", "SDC VILLA LIVIA", "SIEGE LEVALOIS", "SIR WINSTON", "SOPRANO PARIS", "TERRASSE DE MADAME", "Tamaya", "UGCF", "VOLFONI BOULOGNE", "VOLFONI BOURG-LA-REINE", "VOLFONI LYON", "VOLFONI TORCY", "Autre (préciser en observation)"];
+const SITES=["AB ÉVREUX", "AB Raincy", "AB ROSNY", "AIGO BELLE-EPINE", "ALTERMUNDI 75004", "ALTERMUNDI 75011", "AMANIE", "ANGELINA ALMA", "Angelina Versailles", "AU BUREAU BONNEUIL", "AU BUREAU CLAYE SOUILLY", "AU BUREAU COURTABOEUF", "AU BUREAU EVREUX", "AU BUREAU LYON PART DIEU", "AU BUREAU MASSY", "AU BUREAU ROUEN", "AU BUREAU TORCY", "AU BUREAU TROYES", "AU COMPTOIR", "AU PIED DE COCHON LGE", "AUTEUIL BRASSERIE", "BISTRO DES CHAMPS", "BK Boétie", "BK BOULOGNE", "BK CDS CUISINE", "BK CHATILLON", "BK NEUILLY", "BK OPERA", "BK REUIL-MALMAISON", "BK Siège broileur", "BOFINGER", "BRASSERIE BONHEUR", "BRASSERIE LIPP", "BRENDY'S BELLE EPINE", "BRENDY'S CRETEIL", "BRENDY'S VELIZY", "Brendy’s Café O'Parinor", "Bureaux maison Alfort", "BURGER KING CDS", "BURGER KING OPÉRA", "CAFE DELMAS", "CDS MENAGE", "Chik'Chill Lyon", "Chik'Chill Vélizy", "CITE RESTAURATION", "HADRENA (SPEEDPARK)", "HIPPO Aeroville", "HIPPO Arcueil", "HIPPO BELLE-EPINE", "HIPPO BONNEUIL", "HIPPO BOULOGNE", "HIPPO CLAYE-SOUILLY", "HIPPO CRETEIL", "HIPPO EVREUX", "HIPPO GENNEVILLIERS", "HIPPO Le Chesnay", "HIPPO LES 4 TEMPS", "HIPPO LYON CONFLUENCE", "HIPPO LYON PART DIEU", "HIPPO MASSY", "HIPPO Paris Bastille", "HIPPO Paris Bercy", "HIPPO Paris Les Halles", "HIPPO Paris Montparnasse", "HIPPO Paris OPERA", "HIPPO Paris Saint Lazare", "HIPPO PARIS WAGRAM", "HIPPO Place de Clichy", "HIPPO PLAISIR", "HIPPO ST HERBLAIN - NANTES", "HIPPO Torcy", "HIPPO Trappes", "Hippopotamus Soisy-sous-Montmorency", "Hôtel Norman", "Joyo Paris Opéra", "LA COUPOLE", "LA FAVORITE TURBIGO ROMAIN", "LA FLOTILLE", "LE PARADIS DU FRUIT LILLE", "LE PETIT VENISE", "LE PROCOPE", "LE SCARAMOUCHE", "LE SCILICET", "LE VAUDEVILLE", "LES BELLES PLANTES", "MAISON DU DANNEMARK", "MAISON PLISSON", "MEATPACK BOULOGNE", "MEATPACK MANTES-LA-VILLE", "MEATPACK ROSNY", "MEIDA", "MOSQUÉE CMEO D’EPINAY S/SEINE", "NAMAN - RESTAURANT PINOCCHIO", "PARADIS DU FRUIT - LYON PART-DIEU", "PITAYA LENS", "PLACESHAKER", "POLPO", "PROVIDENCE SAS", "PUBLIC HOUSE", "QUAI OUEST", "RELAIS CHRISTINE", "RESTAURANT LES DEUX STATIONS", "RIVES DE SEINE - L'ÎLE", "ROUCHERAYE RESTAURATIO", "SARL BE LEMON", "SDC VILLA LIVIA", "SIEGE LEVALOIS", "SIR WINSTON", "SOPRANO PARIS", "Tamaya", "TERRASSE DE MADAME", "UGCF", "VOLFONI BOULOGNE", "VOLFONI BOURG-LA-REINE", "VOLFONI LYON", "VOLFONI TORCY", "Autre (préciser en observation)"];
 const PRIOS=["Critique","Haute","Normale","Faible"], PSTAT=["À traiter","En cours","Corrigé","Vérifié"];
 
 /* ---------- Utilitaires ---------- */
@@ -359,14 +369,14 @@ function newRef(){return"VQ-"+today().replace(/-/g,"")+"-"+Math.random().toStrin
 
 /* ---------- État ---------- */
 let V=blank(), dirty=false, sigDirty=false, DB=null, ASSETS=null, DL=null, UID=null, HIST=[];
-function blank(){return{id:null,ref:newRef(),etab:"",date:today(),heure:nowT(),type:"Contrôle périodique",presence:"",controleur:"",agent:"",etat:"",prochaine:"",items:{},positifs:"",ecarts:"",delai:"",signataire:"",signature:"",plan:[]}}
+function blank(){return{id:null,ref:newRef(),etab:"",date:today(),heure:nowT(),type:"Contrôle périodique",presence:"",controleur:"",agent:"",agents:[{nom:"",horaire:"",statut:"Présent",retard:""}],etat:"",prochaine:"",items:{},positifs:"",ecarts:"",delai:"",signataire:"",signature:"",plan:[]}}
 function it(id){return V.items[id]||(V.items[id]={note:null,obs:"",action:"",photos:[]})}
 function score(){let sum=0,n=0,an=0;ITEMS.forEach(I=>{const x=V.items[I.id];if(!x||x.note===null||x.note===undefined)return;if(x.note==="NA")return;sum+=x.note;n++;if(x.note<=2)an++});
  const s=n?Math.round(sum/(5*n)*1000)/10:null;return{score:s,nb:n,anomalies:an,classement:classOf(s)}}
 function evaluated(){return ITEMS.filter(I=>{const x=V.items[I.id];return x&&x.note!==null&&x.note!==undefined}).length}
 
 /* ---------- Brouillon local ---------- */
-function saveDraft(){try{localStorage.setItem("mp_vq_draft",JSON.stringify(V))}catch(e){}}
+function saveDraft(){try{localStorage.setItem("mp_vq_draft",JSON.stringify(V))}catch(e){try{const c=JSON.parse(JSON.stringify(V));Object.values(c.items||{}).forEach(x=>{if(x.photos)x.photos=[]});localStorage.setItem("mp_vq_draft",JSON.stringify(c))}catch(e2){}}}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem("mp_vq_draft")||"null");if(d&&d.ref)return d}catch(e){}return null}
 function touch(){dirty=true;saveDraft();$("#saveState").textContent=(V.id?"Modifications non enregistrées":"Brouillon (non enregistré)")}
 
@@ -375,6 +385,24 @@ const FIELDS=["etab","date","heure","type","controleur","agent","etat","ref","pr
 FIELDS.forEach(f=>{$("#"+f).addEventListener("input",e=>{V[f]=e.target.value;touch()})});
 $$("#presence button").forEach(b=>b.onclick=()=>{V.presence=V.presence===b.dataset.v?"":b.dataset.v;paintPresence();touch()});
 function paintPresence(){$$("#presence button").forEach(b=>b.classList.toggle("on",b.dataset.v===V.presence))}
+/* Agents sur site : plusieurs agents, présence, retard */
+const AGS=["Présent","En retard","Absent"];
+function agentSummary(L){return(L||[]).map((a,i)=>[a,i]).filter(([a])=>a.nom||a.horaire||a.statut!=="Présent").map(([a,i])=>{const n=(a.nom||"").trim()||"Agent "+(i+1);const h=(a.horaire||"").trim();
+ const st=a.statut==="En retard"?"en retard"+(a.retard?" de "+a.retard+" min":""):a.statut==="Absent"?"absent":"présent";return n+(h?" ("+h+")":"")+" : "+st}).join(" ; ")}
+function ensureAgents(){const empty=!Array.isArray(V.agents)||!V.agents.length||(V.agents.length===1&&!V.agents[0].nom&&!V.agents[0].horaire&&V.agents[0].statut==="Présent");if(empty&&V.agent&&!/ : (présent|absent|en retard)/.test(V.agent)){V.agents=[{nom:V.agent,horaire:"",statut:"Présent",retard:""}]}else if(!Array.isArray(V.agents)||!V.agents.length){V.agents=[{nom:"",horaire:"",statut:"Présent",retard:""}]}}
+function syncAgents(){V.agent=agentSummary(V.agents);$("#agent").value=V.agent;touch()}
+function renderAgents(){ensureAgents();const box=$("#agents");box.innerHTML=V.agents.map((a,i)=>`<div class="ag" data-i="${i}">
+ <div class="ag-top"><input type="text" class="ag-nom" placeholder="Nom de l'agent ${i+1}" value="${esc(a.nom||"")}">${V.agents.length>1?`<button type="button" class="ag-del" aria-label="Retirer">×</button>`:""}</div>
+ <input type="text" class="ag-hor" placeholder="Horaire prévu, ex. 07h00–10h00" value="${esc(a.horaire||"")}">
+ <div class="seg">${AGS.map(s=>`<button type="button" data-s="${s}" class="${a.statut===s?"on":""}">${s}</button>`).join("")}</div>
+ ${a.statut==="En retard"?`<div class="ag-ret"><input type="number" inputmode="numeric" min="1" class="ag-min" placeholder="min" value="${esc(a.retard||"")}"><span>minutes de retard</span></div>`:""}
+</div>`).join("")}
+$("#agents").addEventListener("input",e=>{const c=e.target.closest(".ag");if(!c)return;const a=V.agents[+c.dataset.i];
+ if(e.target.classList.contains("ag-nom"))a.nom=e.target.value;else if(e.target.classList.contains("ag-hor"))a.horaire=e.target.value;else if(e.target.classList.contains("ag-min"))a.retard=e.target.value.replace(/[^0-9]/g,"");syncAgents()});
+$("#agents").addEventListener("click",e=>{const c=e.target.closest(".ag");if(!c)return;const i=+c.dataset.i;
+ if(e.target.closest(".ag-del")){V.agents.splice(i,1);renderAgents();syncAgents();return}
+ const b=e.target.closest(".seg button");if(b){V.agents[i].statut=b.dataset.s;if(b.dataset.s!=="En retard")V.agents[i].retard="";renderAgents();syncAgents();if(b.dataset.s==="En retard"){const m=$(`#agents .ag[data-i="${i}"] .ag-min`);if(m)m.focus()}}});
+$("#addAgent").onclick=()=>{ensureAgents();V.agents.push({nom:"",horaire:"",statut:"Présent",retard:""});renderAgents();syncAgents();const n=$$("#agents .ag-nom");n[n.length-1].focus()};
 
 function renderZones(){
  const box=$("#zones");box.innerHTML="";
@@ -425,7 +453,7 @@ function paintScore(){const s=score();$("#scoreNum").textContent=s.score===null?
  $("#scoreSub").innerHTML=`${evaluated()} / ${ITEMS.length} points évalués`+(s.anomalies?` · <span class="an">${s.anomalies} anomalie${s.anomalies>1?"s":""} prioritaire${s.anomalies>1?"s":""}</span>`:"");
  const fg=$("#ringFg");fg.style.strokeDashoffset=150.8*(1-(s.score||0)/100);fg.style.stroke=colorOf(s.score);
  $("#prog").style.width=(evaluated()/ITEMS.length*100)+"%";paintZones()}
-function paintAll(){FIELDS.forEach(f=>$("#"+f).value=V[f]||"");paintPresence();ITEMS.forEach(I=>paintItem(I.id));paintScore();drawSig();renderPlan();
+function paintAll(){FIELDS.forEach(f=>$("#"+f).value=V[f]||"");renderAgents();paintPresence();ITEMS.forEach(I=>paintItem(I.id));paintScore();drawSig();renderPlan();
  $("#saveState").textContent=V.id?("Visite enregistrée · "+V.ref):"Nouvelle visite"}
 
 /* ---------- Photos ---------- */
@@ -487,6 +515,7 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.cla
 
 /* ---------- Enregistrement (base partagée) ---------- */
 function record(){const s=score();const clean=JSON.parse(JSON.stringify(V));delete clean.id;
+ clean.agent=agentSummary(clean.agents)||clean.agent||"";clean.agentsAbsents=(clean.agents||[]).filter(a=>a.statut==="Absent").length;clean.agentsRetard=(clean.agents||[]).filter(a=>a.statut==="En retard").length;
  Object.assign(clean,{score:s.score,nbNotes:s.nb,anomalies:s.anomalies,classement:s.classement,updatedAt:new Date().toISOString(),by:UID||""});return clean}
 async function save(){
  {const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'").replace(/\s+/g," ").trim().toUpperCase();const hit=SITES.find(s=>nz(s)===nz(V.etab));if(hit&&hit!==V.etab){V.etab=hit;$("#etab").value=hit;saveDraft()}if(!hit)V.etab="";}
@@ -588,7 +617,7 @@ function dataToBlob(du){const i=du.indexOf(",");const mime=(du.slice(5,i).split(
 const noteTxt=x=>!x||x.note===null||x.note===undefined?"":x.note==="NA"?"N/A":String(x.note);
 /* Toutes les réponses, avec les mêmes noms que les colonnes Notion « Visites qualité » */
 function fields(d){const sc=d.score==null?"":String(d.score).replace(".",",");const F=[];const add=(k,v)=>F.push([k,v==null?"":String(v)]);
- add("Restaurant",d.etab);add("Date de visite",frDate(d.date));add("Heure",d.heure);add("Type de visite",d.type);add("Contrôleur",d.controleur);add("Agent / horaire",d.agent);
+ add("Restaurant",d.etab);add("Date de visite",frDate(d.date));add("Heure",d.heure);add("Type de visite",d.type);add("Contrôleur",d.controleur);add("Agent / horaire",d.agent);add("Agents absents",(d.agents||[]).filter(x=>x.statut==="Absent").map((x,i)=>(x.nom||"").trim()||"Agent").join(", "));add("Agents en retard",(d.agents||[]).filter(x=>x.statut==="En retard").map(x=>((x.nom||"").trim()||"Agent")+(x.retard?" ("+x.retard+" min)":"")).join(", "));
  add("Présence client",d.presence);add("État général",d.etat);add("Score /100",sc);add("Classement",d.classement);add("Points notés",d.nbNotes);add("Anomalies prioritaires",d.anomalies);
  const obs=[],act=[];ITEMS.forEach(I=>{const x=(d.items||{})[I.id]||{};add(NOTE_PROP[I.id],noteTxt(x));if(x.obs)obs.push(`${I.label} : ${x.obs}`);if(x.action)act.push(`${I.label} : ${x.action}`)});
  add("Observations / anomalies",obs.join("\n"));add("Action immédiate",act.join("\n"));
@@ -600,7 +629,8 @@ function fields(d){const sc=d.score==null?"":String(d.score).replace(".",",");co
 async function reportFile(d,base){try{const b=await buildPdf(d);return new File([b],`Rapport-${base}.pdf`,{type:"application/pdf"})}
  catch(e){console.error(e);const keep=V;V=Object.assign(blank(),JSON.parse(JSON.stringify(d)));let html;try{html=await buildReport()}finally{V=keep}return new File([html],`Rapport-${base}.html`,{type:"text/html"})}}
 async function mailData(d){const fd=new FormData();const sc=d.score==null?"–":String(d.score).replace(".",",");
- fd.append("_subject",`Visite qualité – ${d.etab||"?"} – ${frDate(d.date)} – ${sc}/100 (${d.classement||""})`);
+ const nA=(d.agents||[]).filter(x=>x.statut==="Absent").length,nR=(d.agents||[]).filter(x=>x.statut==="En retard").length;const agT=[nA?nA+" absent"+(nA>1?"s":""):"",nR?nR+" retard"+(nR>1?"s":""):""].filter(Boolean).join(", ");
+ fd.append("_subject",`Visite qualité – ${d.etab||"?"} – ${frDate(d.date)} – ${sc}/100 (${d.classement||""})${agT?" – Agents : "+agT:""}`);
  fd.append("_template","table");fd.append("_captcha","false");if(CONFIG.cc)fd.append("_cc",CONFIG.cc);
  fields(d).forEach(([k,v])=>fd.append(k,v||"—"));
  const base=`${fname(d.etab)}-${(d.date||"").replace(/-/g,"")}`;const rep=await reportFile(d,base);let total=rep.size;
@@ -621,10 +651,10 @@ function notionBody(d){const P={};const txt=v=>({rich_text:v?[{text:{content:Str
  P["Points positifs"]=txt(d.positifs);P["Écarts à corriger"]=txt(d.ecarts);P["Délai / responsable"]=txt(d.delai);P["Validé par"]=txt(d.signataire);
  P["Contre-visite urgente"]={checkbox:d.score!=null&&d.score<65};
  return JSON.stringify({parent:{database_id:"41d6f5311d53818b8a85f7934af04a7e"},properties:P})}
-async function pushWebhook(d){if(!CONFIG.webhook)return;try{const p=new URLSearchParams();fields(d).forEach(([k,v])=>p.append(k,v));p.append("date_iso",d.date||"");p.append("prochaine_iso",d.prochaine||"");p.append("notion_body",notionBody(d));
+async function pushWebhook(d){if(!CONFIG.webhook)return false;try{const p=new URLSearchParams();fields(d).forEach(([k,v])=>p.append(k,v));p.append("date_iso",d.date||"");p.append("prochaine_iso",d.prochaine||"");p.append("notion_body",notionBody(d));
   try{const pb=await buildPdf(d);let bin="";for(let i=0;i<pb.length;i+=32768)bin+=String.fromCharCode.apply(null,pb.subarray(i,i+32768));
    p.append("pdf_base64",btoa(bin));p.append("pdf_nom",`${(d.date||"").replace(/-/g,"")}_${fname(d.etab)}_${(d.ref||"").replace(/[^A-Za-z0-9-]/g,"")}.pdf`)}catch(e){p.append("pdf_base64","");p.append("pdf_nom","")}p.append("score_num",d.score==null?"":String(d.score));p.append("titre",`${d.etab||"Visite"} – ${frDate(d.date)}`);p.append("contre_visite",(d.score!=null&&d.score<65)?"true":"false");
- await fetch(CONFIG.webhook,{method:"POST",mode:"no-cors",body:p})}catch(e){}}
+ await fetch(CONFIG.webhook,{method:"POST",mode:"no-cors",body:p});return true}catch(e){return false}}
 const slug=k=>String(k).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
 const onNetlify=()=>false; // hébergé sur GitHub Pages : envoi Netlify désactivé
 async function sendNetlify(d){if(!onNetlify())return{ok:false,msg:"page ouverte hors du lien"};
@@ -642,13 +672,15 @@ function postForm(fd){return new Promise(res=>{if(!navigator.onLine)return res({
  let done=false;const fin=r=>{if(done)return;done=true;setTimeout(()=>{f.remove();ifr.remove()},1500);res(r)};
  let started=false;const go=()=>{if(started)return;started=true;ifr.onload=()=>fin({ok:true});setTimeout(()=>fin({ok:false,msg:"délai dépassé"}),90000);document.body.appendChild(f);f.submit()};
  ifr.onload=go;document.body.appendChild(ifr);setTimeout(go,400)})}
-async function sendMail(id,d,popup){const st=$("#notionState");st.textContent="Envoi du rapport…";let ok=false,msg="";
+async function sendMail(id,d,popup){const st=$("#notionState");st.textContent="Envoi du rapport… ne fermez pas l'application";let ok=false,msg="";
+ const whDone=d.webhook&&d.webhook.sentAt>=(d.updatedAt||"");const whP=whDone?Promise.resolve(true):pushWebhook(d);
  const net=(d.netlify&&d.netlify.sentAt>=(d.updatedAt||""))?{ok:true,already:1}:await sendNetlify(d);
  if(net.ok&&!net.already){const netlify={sentAt:new Date().toISOString()};try{await DB.collection("visites").doc(id).update({netlify})}catch(e){}if(V.id===id){V.netlify=netlify;saveDraft()}}
  try{const fd=await mailData(d);const r=await postForm(fd);ok=r.ok;msg=r.msg||""}
  catch(e){msg="reseau"}
  if(ok){const mail={sentAt:new Date().toISOString()};try{await DB.collection("visites").doc(id).update({mail})}catch(e){}if(V.id===id){V.mail=mail;saveDraft()}}
- if(ok||net.ok)pushWebhook(d);
+ st.textContent="Envoi vers Notion et Excel… ne fermez pas l'application";const whOk=await whP;
+ if(whOk&&!whDone){const webhook={sentAt:new Date().toISOString()};d.webhook=webhook;try{await DB.collection("visites").doc(id).update({webhook})}catch(e){}if(V.id===id){V.webhook=webhook;saveDraft()}}
  if(ok&&d.score!=null&&(d.score<65||(d.anomalies||0)>=3)&&!(d.alerte&&d.alerte>=(d.updatedAt||""))){try{const fa=new FormData();
   fa.append("_subject",`⚠️ URGENT – ${d.etab} – ${String(d.score).replace(".",",")}/100 (${d.classement}) – contre-visite à prévoir`);fa.append("_template","table");fa.append("_captcha","false");if(CONFIG.cc)fa.append("_cc",CONFIG.cc);
   fa.append("ALERTE","Visite insuffisante : contre-visite urgente à organiser");fa.append("Restaurant",d.etab);fa.append("Date",`${frDate(d.date)} ${d.heure||""}`);fa.append("Contrôleur",d.controleur||"—");
@@ -661,10 +693,11 @@ async function sendMail(id,d,popup){const st=$("#notionState");st.textContent="E
  else if(/activ/i.test(msg)){title=net.ok?"✅ Visite reçue":"⚠️ Activation nécessaire";text=`${net.ok?"La visite est bien arrivée sur Netlify. ":""}Pour recevoir aussi les mails : ouvrez le mail « Activate FormSubmit » envoyé à ${CONFIG.mail} et cliquez sur « Activate Form ». (Message du service : ${msg})`}
  else if(msg==="reseau"&&!net.ok){title="📶 Pas de réseau";text="La visite est gardée sur ce téléphone. Renvoyez-la depuis l'onglet Historique dès que vous avez du réseau."}
  else{title=net.ok?"✅ Visite reçue":"❌ Envoi impossible";text=`${net.ok?"La visite est bien arrivée sur Netlify, mais le mail n'est pas parti":"La visite est gardée sur ce téléphone, mais rien n'est parti"} (mail : ${msg}${net.ok?"":" · Netlify : "+net.msg}). Renvoyez-la depuis l'onglet Historique.`}
+ if(!whOk&&(ok||net.ok))text+=" Notion et Excel n'ont pas été mis à jour : renvoyez la visite depuis l'onglet Historique.";
  st.innerHTML=`<b>${esc(title)}</b><br>${esc(text)}`;
  if(popup)await ask(title,text,[["OK","btn-n",1]]);
- return ok||net.ok}
-const sentOk=x=>x&&x.sentAt;const needsSync=d=>{const u=d.updatedAt||"";return!((sentOk(d.mail)&&d.mail.sentAt>=u)||(sentOk(d.netlify)&&d.netlify.sentAt>=u))};
+ return (ok||net.ok)&&whOk}
+const sentOk=x=>x&&x.sentAt;const needsSync=d=>{const u=d.updatedAt||"";const sent=(sentOk(d.mail)&&d.mail.sentAt>=u)||(sentOk(d.netlify)&&d.netlify.sentAt>=u);const wh=(sentOk(d.webhook)&&d.webhook.sentAt>=u)||u<"2026-11-20T15:00:00Z";return!(sent&&wh)};
 $("#btnNSync").onclick=async()=>{const todo=HIST.filter(h=>needsSync(h.d));if(!todo.length){$("#nSyncState").textContent="Toutes les visites ont déjà été envoyées ✓";return}
  const b=$("#btnNSync");b.disabled=true;let ok=0;
  for(const h of todo){$("#nSyncState").textContent=`Envoi ${ok+1}/${todo.length} : ${h.d.etab||""}…`;if(await sendMail(h.id,h.d,true))ok++;else{$("#nSyncState").innerHTML=$("#notionState").innerHTML;b.disabled=false;return}}
@@ -706,12 +739,20 @@ async function buildPdf(d){
  if(lg){const k=50/lg.height;page.drawImage(lg,{x:M+8,y:y-HB+4,width:lg.width*k,height:50});
   text("FICHE DE VISITE QUALITÉ",M+8+lg.width*k+12,y-26,{bold:1,size:15,color:WHITE});text(`${d.etab||""}  ·  ${frDate(d.date)}`,M+8+lg.width*k+12,y-42,{size:9.5,color:hex("b9d4e6")})}
  else text("MADY PROCLEAN  |  FICHE DE VISITE QUALITÉ",M+12,y-22,{bold:1,size:14,color:WHITE});y-=HB+12;
- const info=[["Établissement",d.etab],["Date de visite",`${frDate(d.date)}${d.heure?" à "+d.heure:""}`],["Type de visite",d.type],["Présence client",d.presence],["Contrôleur",d.controleur],["Agent / horaire",d.agent],["État général",d.etat],["Référence",d.ref],["Prochaine visite",frDate(d.prochaine)],["Validé par",d.signataire]];
+ const info=[["Établissement",d.etab],["Date de visite",`${frDate(d.date)}${d.heure?" à "+d.heure:""}`],["Type de visite",d.type],["Présence client",d.presence],["Contrôleur",d.controleur],...((d.agents||[]).some(a=>a.nom||a.horaire||a.statut!=="Présent")?[]:[["Agent / horaire",d.agent]]),["État général",d.etat],["Référence",d.ref],["Prochaine visite",frDate(d.prochaine)],["Validé par",d.signataire]];
  const colW=CW/2;
  for(let i=0;i<info.length;i+=2){const rowH=Math.max(...[info[i],info[i+1]].filter(Boolean).map(r=>wrap(r[1]||"—",F,9,colW-98).length))*11.7+8;ensure(rowH);
   [info[i],info[i+1]].forEach((r,k)=>{if(!r)return;const x=M+k*colW;page.drawRectangle({x,y:y-rowH,width:colW,height:rowH,borderColor:LINE,borderWidth:.6});
    page.drawRectangle({x:x+.3,y:y-rowH+.3,width:88,height:rowH-.6,color:SOFT});text(r[0],x+6,y-13,{bold:1,size:8});
    let yy=y-13;wrap(r[1]||"—",F,9,colW-98).forEach(l=>{text(l,x+94,yy);yy-=11.7})});y-=rowH}
+
+ /* Agents sur site */
+ const AGL=(d.agents||[]).filter(a=>a.nom||a.horaire||a.statut!=="Présent");
+ if(AGL.length){h2("Agents sur site");const c1=M+6,c2=M+230,c3=M+400;ensure(34);
+  page.drawRectangle({x:M,y:y-16,width:CW,height:16,color:NAVY2});text("Agent",c1,y-11.5,{bold:1,size:8,color:WHITE});text("Horaire prévu",c2,y-11.5,{bold:1,size:8,color:WHITE});text("Présence",c3,y-11.5,{bold:1,size:8,color:WHITE});y-=16;
+  AGL.forEach((a,i)=>{ensure(18);const st=a.statut==="En retard"?"En retard"+(a.retard?" de "+a.retard+" min":""):a.statut||"Présent";const col=a.statut==="Absent"?"d23b3b":a.statut==="En retard"?"c77700":"14915b";
+   text((a.nom||"").trim()||"Agent "+(i+1),c1,y-12,{size:9});text(a.horaire||"—",c2,y-12,{size:9});text(st,c3,y-12,{bold:1,size:9,color:hex(col)});
+   page.drawLine({start:{x:M,y:y-17},end:{x:M+CW,y:y-17},thickness:.5,color:LINE});y-=17});y-=6}
 
  /* Résultat */
  h2("Résultat");const bw=(CW-18)/4;ensure(52);
@@ -853,7 +894,7 @@ function renderSuivi(){const S=sites();const box=$("#sites");box.innerHTML="";
    r.style.cursor="pointer";r.onclick=()=>openVisit(v);b.appendChild(r)});
   const nv=document.createElement("button");nv.className="btn btn-p btn-w";nv.style.marginTop="12px";nv.textContent="+ Nouvelle visite pour ce restaurant";
   nv.onclick=async()=>{if(dirty){const ok=await ask("Commencer une nouvelle visite ?","Les modifications non enregistrées de la visite en cours seront perdues.",[["Nouvelle visite","btn-d",1],["Annuler","btn-g",0]]);if(!ok)return}
-   const lastD=s.vs[s.vs.length-1].d;V=blank();V.etab=s.nom;V.agent=lastD.agent||"";dirty=false;saveDraft();paintAll();$('[data-tab="visite"]').click()};
+   const lastD=s.vs[s.vs.length-1].d;V=blank();V.etab=s.nom;V.agent=lastD.agent||"";if(Array.isArray(lastD.agents)&&lastD.agents.length)V.agents=lastD.agents.map(a=>({nom:a.nom||"",horaire:a.horaire||"",statut:"Présent",retard:""}));dirty=false;saveDraft();paintAll();$('[data-tab="visite"]').click()};
   b.appendChild(nv);box.appendChild(d)});
 }
 $("#sSort").onchange=renderSuivi;
@@ -869,12 +910,30 @@ window.addEventListener("beforeunload",e=>{if(dirty)saveDraft()});
 
 /* ---------- Stockage sur le téléphone (aucun compte) ---------- */
 const LDB=(()=>{const KEY="mp_vq_hist";const subs=[];
- const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}};
- const write=m=>{try{localStorage.setItem(KEY,JSON.stringify(m));return true}catch(e){return false}};
+ /* ancien stockage (localStorage, ~5 Mo) gardé en secours si IndexedDB est indisponible */
+ const lsRead=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}};
+ const lsWrite=m=>{try{localStorage.setItem(KEY,JSON.stringify(m));return true}catch(e){return false}};
  const strip=d=>{const c=JSON.parse(JSON.stringify(d));Object.values(c.items||{}).forEach(x=>{if(x.photos&&x.photos.length){x.photos=[]}});return c};
- const persist=m=>{if(write(m))return;Object.keys(m).forEach(k=>{if(m[k].mail&&m[k].mail.sentAt)m[k]=strip(m[k])});if(write(m))return;Object.keys(m).forEach(k=>m[k]=strip(m[k]));if(!write(m))throw{code:"quota_exceeded"}};
- const emit=()=>{const m=read();const docs=Object.entries(m).sort((a,b)=>((b[1].date||"")+(b[1].heure||"")).localeCompare((a[1].date||"")+(a[1].heure||""))).map(([id,d])=>({id,exists:true,data:()=>d}));subs.forEach(f=>f({metadata:{fromCache:false},docs}))};
- const doc=id=>({set:async b=>{const m=read();m[id]=b;persist(m);setTimeout(emit)},update:async p=>{const m=read();m[id]=Object.assign(m[id]||{},p);persist(m);setTimeout(emit)},delete:async()=>{const m=read();delete m[id];persist(m);setTimeout(emit)}});
+ /* IndexedDB : plusieurs centaines de Mo, les photos tiennent */
+ let dbp=null;const idbOk=typeof indexedDB!=="undefined";
+ const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("mp_vq",1);r.onupgradeneeded=()=>r.result.createObjectStore("visites");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ const run=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction("visites",mode);const st=t.objectStore("visites");let out;fn(st,v=>{out=v});t.oncomplete=()=>res(out);
+  const fail=()=>{const e=t.error||{};rej(/quota/i.test(e.name||"")||/quota/i.test(e.message||"")?{code:"quota_exceeded"}:e)};t.onerror=fail;t.onabort=fail}));
+ const all=()=>run("readonly",(st,ret)=>{const m={};const c=st.openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){m[cur.key]=cur.value;cur.continue()}else ret(m)}});
+ let useIdb=idbOk;
+ const ready=(async()=>{if(!useIdb)return;try{await open();const old=localStorage.getItem(KEY);if(old){const m=JSON.parse(old||"{}");await run("readwrite",st=>{Object.entries(m).forEach(([k,v])=>st.put(v,k))});localStorage.removeItem(KEY)}}catch(e){useIdb=false}})();
+ const read=async()=>{await ready;if(useIdb){try{return await all()}catch(e){}}return lsRead()};
+ const put=async(id,b)=>{await ready;if(useIdb){try{await run("readwrite",st=>st.put(b,id));return}catch(e){if(e&&e.code==="quota_exceeded"){
+    /* place pleine : on retire les photos des visites déjà envoyées puis on réessaie */
+    const m=await all();await run("readwrite",st=>{Object.entries(m).forEach(([k,v])=>{if(k!==id&&v.mail&&v.mail.sentAt)st.put(strip(v),k)})});
+    try{localStorage.removeItem("mp_vq_draft")}catch(_){}
+    await run("readwrite",st=>st.put(b,id));return}throw e}}
+  const m=lsRead();m[id]=b;if(lsWrite(m))return;try{localStorage.removeItem("mp_vq_draft")}catch(_){}if(lsWrite(m))return;
+  Object.keys(m).forEach(k=>{if(k!==id&&m[k].mail&&m[k].mail.sentAt)m[k]=strip(m[k])});if(lsWrite(m))return;
+  Object.keys(m).forEach(k=>{if(k!==id)m[k]=strip(m[k])});if(!lsWrite(m))throw{code:"quota_exceeded"}};
+ const del=async id=>{await ready;if(useIdb){try{await run("readwrite",st=>st.delete(id));return}catch(e){}}const m=lsRead();delete m[id];lsWrite(m)};
+ const emit=async()=>{const m=await read();const docs=Object.entries(m).sort((a,b)=>((b[1].date||"")+(b[1].heure||"")).localeCompare((a[1].date||"")+(a[1].heure||""))).map(([id,d])=>({id,exists:true,data:()=>d}));subs.forEach(f=>f({metadata:{fromCache:false},docs}))};
+ const doc=id=>({set:async b=>{await put(id,b);setTimeout(emit)},update:async p=>{const m=await read();await put(id,Object.assign(m[id]||{},p));setTimeout(emit)},delete:async()=>{await del(id);setTimeout(emit)}});
  const q={orderBy:()=>q,limit:()=>q,onSnapshot:f=>{subs.push(f);setTimeout(emit)}};
  return{collection:()=>Object.assign({doc},q)}})();
 const LDL={save:async({filename,data})=>{const b=new Blob([data],{type:/\.pdf$/.test(filename)?"application/pdf":/\.csv$/.test(filename)?"text/csv;charset=utf-8":"text/html;charset=utf-8"});
@@ -890,5 +949,29 @@ $("#btnReport").onclick=async()=>{toast("Préparation du PDF…");try{offer(file
 })();
 
 </script>
-</body>
+<style>.ac-wrap{position:relative}.ac-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(18,50,79,.18);max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.ac-item{padding:13px 16px;font-size:16px;color:var(--ink);border-bottom:1px solid #eef1f4;cursor:pointer}.ac-item:active{background:var(--teal-l)}.ac-autre{color:var(--mute);font-style:italic}.ac-count{padding:8px 16px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:#f7f9fb;border-bottom:1px solid #eef1f4}.ac-empty{padding:13px 16px;font-size:15px;color:var(--mute)}</style><script>(function(){
+const inp=document.getElementById("etab");if(!inp)return;
+inp.removeAttribute("list");inp.setAttribute("autocomplete","off");inp.setAttribute("autocorrect","off");inp.setAttribute("spellcheck","false");
+inp.placeholder="Tapez : rosny, hippo, bureau…";
+const wrap=document.createElement("div");wrap.className="ac-wrap";inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+const box=document.createElement("div");box.className="ac-list";box.hidden=true;wrap.appendChild(box);
+const nz=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g," ").replace(/[^A-Za-z0-9 ]/g," ").replace(/\s+/g," ").trim().toUpperCase();
+const AUTRE=SITES.find(s=>/^Autre/.test(s));
+const ex=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+ const words=nz(inp.value).split(" ").filter(Boolean);
+ let res=SITES.filter(s=>s!==AUTRE&&words.every(w=>nz(s).split(" ").some(t=>t.startsWith(w))));
+ let h=res.map(s=>`<div class="ac-item" data-v="${ex(s)}">${ex(s)}</div>`).join("");
+ if(!res.length)h=`<div class="ac-empty">Aucun restaurant trouvé</div>`;
+ if(AUTRE)h+=`<div class="ac-item ac-autre" data-v="${ex(AUTRE)}">${ex(AUTRE)}</div>`;
+ box.innerHTML=(words.length?`<div class="ac-count">${res.length} restaurant${res.length>1?"s":""}</div>`:"")+h;
+ box.hidden=false;box.scrollTop=0;
+}
+inp.addEventListener("focus",render);inp.addEventListener("input",()=>{if(!inp._ac)render()});
+box.addEventListener("mousedown",e=>e.preventDefault());
+box.addEventListener("click",e=>{const it=e.target.closest(".ac-item");if(!it)return;inp._ac=1;inp.value=it.dataset.v;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));inp._ac=0;box.hidden=true;inp.blur()});
+inp.addEventListener("blur",()=>setTimeout(()=>{box.hidden=true},200));
+document.addEventListener("click",e=>{if(!wrap.contains(e.target))box.hidden=true});
+})();
+</script></body>
 </html>
