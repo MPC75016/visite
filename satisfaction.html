@@ -296,7 +296,7 @@ const blank=()=>({ref:"SAT-"+Date.now().toString(36).toUpperCase(),etab:SITE,nom
 let D=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.ref&&(!SITE||s.etab===SITE))D=Object.assign(blank(),s)}catch(e){}
 D.photos=(D.photos||[]).map(p=>typeof p==="string"?{q:"",u:p}:p);
-const QMAX=3,GMAX=6;
+const QMAX=5,GMAX=6;
 const qLabel=id=>{const q=QS.find(x=>x.id===id);return q?q.sec+" – "+q.label:"Autres photos"};
 function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){try{const c=Object.assign({},D,{photos:[]});localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}}
 
@@ -477,7 +477,7 @@ async function send(){
  const d=JSON.parse(JSON.stringify(D));const {score}=index(d);const base=`${(d.date||"").replace(/-/g,"")}_${fname(d.etab)}_${d.ref}`;
  let ok=false,msg="";
  try{
-  let pdf=await buildPdf(d);for(const [mx,q] of [[800,.6],[500,.5]]){if(pdf.length<=2.8e6)break;pdf=await buildPdf(await lighterPhotos(d,mx,q))}
+  let pdf=await buildPdf(d);for(const [mx,q] of [[800,.6],[500,.5],[350,.45]]){if(pdf.length<=2.8e6)break;pdf=await buildPdf(await lighterPhotos(d,mx,q))}
   lastPdf={bytes:pdf,name:`Satisfaction-${fname(d.etab)}-${(d.date||"").replace(/-/g,"")}.pdf`};
   if(!navigator.onLine)throw new Error("Pas de connexion internet");
   let bin="";for(let k=0;k<pdf.length;k+=32768)bin+=String.fromCharCode.apply(null,pdf.subarray(k,k+32768));
