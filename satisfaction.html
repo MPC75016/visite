@@ -65,6 +65,9 @@ input[readonly]{background:var(--bg);font-weight:600}
 .ph{position:relative;width:78px;height:78px;border-radius:10px;overflow:hidden;background:var(--bg)}
 .ph img{width:100%;height:100%;object-fit:cover}
 .ph button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1}
+.q .addph{width:auto;height:auto;padding:8px 12px;border-style:solid;border-radius:20px;font:600 13px Inter;display:inline-flex;align-items:center;gap:6px}
+.q .ph{width:64px;height:64px}
+.q .photos{align-items:center}
 .addph{width:78px;height:78px;border:1.5px dashed var(--line);border-radius:10px;background:#fafbfc;color:var(--navy2);font:600 12px Inter;display:grid;place-items:center;text-align:center;padding:4px}
 .sig-wrap{border:1.5px dashed var(--line);border-radius:12px;background:#fafbfc;position:relative;touch-action:none}
 .sig-wrap canvas{width:100%;height:150px;display:block;touch-action:none}
@@ -167,9 +170,9 @@ input[readonly]{background:var(--bg);font-weight:600}
     <h3><span class="n" id="nCom"></span>Vos commentaires</h3>
     <label class="f">Ce que vous appréciez</label><textarea id="positifs"></textarea>
     <label class="f">Ce que nous devons améliorer</label><textarea id="ameliorer"></textarea>
-    <label class="f">Photos (facultatif, 6 maximum)</label>
-    <div class="q-h" style="margin-top:-2px">Un point à nous montrer : une zone mal nettoyée, un détail, ou au contraire un beau résultat.</div>
-    <div class="photos" id="photos"></div>
+    <label class="f">Autres photos (facultatif)</label>
+    <div class="q-h" style="margin-top:-2px">Vous pouvez aussi ajouter des photos sous chaque critère noté plus haut.</div>
+    <div class="photos" data-qp=""></div>
     <label class="f">Besoin d'une prestation supplémentaire ? (vitres, Kärcher, remise en état…)</label><textarea id="besoins" placeholder="Facultatif"></textarea>
     <label class="f">Souhaitez-vous être recontacté(e) par un responsable ?</label>
     <div class="seg" id="recontact"><button data-v="Non">Non</button><button data-v="Oui, par téléphone">Par téléphone</button><button data-v="Oui, par e-mail">Par e-mail</button></div>
@@ -292,6 +295,9 @@ const KEY="mp_sat_draft";
 const blank=()=>({ref:"SAT-"+Date.now().toString(36).toUpperCase(),etab:SITE,nom:"",fonction:"",email:"",tel:"",date:today(),notes:{},global:null,nps:null,conforme:"",probleme:"",probDesc:"",photos:[],positifs:"",ameliorer:"",besoins:"",recontact:"",signature:"",consent:false});
 let D=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.ref&&(!SITE||s.etab===SITE))D=Object.assign(blank(),s)}catch(e){}
+D.photos=(D.photos||[]).map(p=>typeof p==="string"?{q:"",u:p}:p);
+const QMAX=3,GMAX=6;
+const qLabel=id=>{const q=QS.find(x=>x.id===id);return q?q.sec+" – "+q.label:"Autres photos"};
 function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){try{const c=Object.assign({},D,{photos:[]});localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}}
 
 /* ================= Calculs ================= */
@@ -315,7 +321,7 @@ function labHtml(v){return v==null?"—":LABELS[v]}
 function labCls(v){return "lab"+(typeof v==="number"?" l"+v:"")}
 function render(){
  let n=1;
- $("#sections").innerHTML=SECTIONS.map(S=>{n++;return `<div class="card"><h3><span class="n">${n}</span>${esc(S.t)}</h3><p class="lead">${esc(S.lead)}</p>${S.q.map(([id,t,h])=>`<div class="q" id="q-${id}"><div class="q-t"><span>${esc(t)}</span><span class="${labCls(D.notes[id])}" id="lab-${id}">${labHtml(D.notes[id])}</span></div>${h?`<div class="q-h">${esc(h)}</div>`:""}${faceRow(id,D.notes[id])}</div>`).join("")}</div>`}).join("");
+ $("#sections").innerHTML=SECTIONS.map(S=>{n++;return `<div class="card"><h3><span class="n">${n}</span>${esc(S.t)}</h3><p class="lead">${esc(S.lead)}</p>${S.q.map(([id,t,h])=>`<div class="q" id="q-${id}"><div class="q-t"><span>${esc(t)}</span><span class="${labCls(D.notes[id])}" id="lab-${id}">${labHtml(D.notes[id])}</span></div>${h?`<div class="q-h">${esc(h)}</div>`:""}${faceRow(id,D.notes[id])}<div class="photos" data-qp="${id}"></div></div>`).join("")}</div>`}).join("");
  $("#nGlob").textContent=++n;$("#nCom").textContent=++n;$("#nVal").textContent=++n;
  $("#q-global").innerHTML=`<div class="q-t"><span>${GLOBAL.label} <span style="color:var(--bad)">*</span></span><span class="${labCls(D.global)}" id="lab-g">${labHtml(D.global)}</span></div>${faceRow("g",D.global)}`;
  $("#nps").innerHTML=Array.from({length:11},(_,i)=>`<button type="button" data-v="${i}" class="${i<=6?"d":i<=8?"p":"g"} ${D.nps===i?"on":""}">${i}</button>`).join("");
@@ -327,7 +333,8 @@ function render(){
  if(SITE){$("#etab").readOnly=true;$("#heroSite").textContent="📍 "+SITE;$("#heroSite").style.display="inline-block"}
  renderPhotos();update();
 }
-function renderPhotos(){$("#photos").innerHTML=D.photos.map((p,i)=>`<div class="ph"><img src="${p}" alt=""><button type="button" data-del="${i}">×</button></div>`).join("")+(D.photos.length<6?`<button type="button" class="addph" id="addPh">📷<br>Ajouter</button>`:"")}
+function renderPhotos(){$$("[data-qp]").forEach(box=>{const q=box.dataset.qp;const max=q?QMAX:GMAX;const list=D.photos.map((p,i)=>[p,i]).filter(([p])=>p.q===q);
+ box.innerHTML=list.map(([p,i])=>`<div class="ph"><img src="${p.u}" alt=""><button type="button" data-del="${i}">×</button></div>`).join("")+(list.length<max?`<button type="button" class="addph" data-addq="${q}">📷${q?" Photo":"<br>Ajouter"}</button>`:"")})}
 function update(){const {score,n}=index(D);const c=colorOf(score);
  $("#ringFg").setAttribute("stroke",c);$("#ringFg").setAttribute("stroke-dashoffset",String(144.5*(1-(score||0)/100)));
  $("#ringTxt").textContent=score==null?"–":Math.round(score);$("#ringTxt").style.color=c;
@@ -348,14 +355,15 @@ document.addEventListener("click",e=>{
   const box=fb.closest(".q");box&&box.classList.remove("err");update();return}
  const nb=e.target.closest("#nps button");if(nb){const v=+nb.dataset.v;D.nps=D.nps===v?null:v;$$("#nps button").forEach(b=>b.classList.toggle("on",+b.dataset.v===D.nps));$("#npsLab").textContent=D.nps==null?"—":D.nps+"/10";update();return}
  const sb=e.target.closest(".seg button");if(sb){const k=sb.parentElement.id;D[k]=D[k]===sb.dataset.v?"":sb.dataset.v;$$(`#${k} button`).forEach(b=>b.classList.toggle("on",b.dataset.v===D[k]));if(k==="probleme")$("#probBox").style.display=D.probleme==="Oui"?"block":"none";update();return}
- if(e.target.closest("#addPh")){$("#fileIn").click();return}
+ const ad=e.target.closest("[data-addq]");if(ad){curQ=ad.dataset.addq;$("#fileIn").click();return}
  const del=e.target.closest("[data-del]");if(del){D.photos.splice(+del.dataset.del,1);renderPhotos();update();return}
 });
 ["etab","nom","fonction","email","tel","date","probDesc","positifs","ameliorer","besoins"].forEach(k=>$("#"+k).addEventListener("input",ev=>{D[k]=ev.target.value;ev.target.classList.remove("err");update()}));
 $("#fonction").addEventListener("change",ev=>{D.fonction=ev.target.value;update()});
 $("#consent").addEventListener("change",ev=>{D.consent=ev.target.checked;update()});
-$("#fileIn").addEventListener("change",async ev=>{const fs=[...ev.target.files];ev.target.value="";
- for(const f of fs){if(D.photos.length>=6){toast("6 photos maximum");break}try{D.photos.push(await shrink(f,1400,.72))}catch(e){toast("Photo illisible")}}renderPhotos();update()});
+let curQ="";
+$("#fileIn").addEventListener("change",async ev=>{const fs=[...ev.target.files];ev.target.value="";const q=curQ,max=q?QMAX:GMAX;
+ for(const f of fs){if(D.photos.filter(p=>p.q===q).length>=max){toast(max+" photos maximum ici");break}try{D.photos.push({q,u:await shrink(f,1400,.72)})}catch(e){toast("Photo illisible")}}renderPhotos();update()});
 function shrink(file,mx,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const r=Math.min(1,mx/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};img.onerror=rej;img.src=u})}
 
 /* Signature */
@@ -427,14 +435,17 @@ async function buildPdf(d){
  for(const S of SECTIONS){h2(S.t);
   ensure(18);page.drawRectangle({x:M,y:y-16,width:CW,height:16,color:NAVY2});text("Critère",M+6,y-11.5,{bold:1,size:8,color:WHITE});text("Note",M+CW-150,y-11.5,{bold:1,size:8,color:WHITE});y-=16;
   S.q.forEach(([id,t],i)=>{const v=d.notes[id];ensure(18);if(i%2)page.drawRectangle({x:M,y:y-17,width:CW,height:17,color:SOFT});
-   text(t,M+6,y-12,{size:9});const lab=v==null?"Non noté":v==="NC"?"Non concerné":`${v}/5 – ${LABELS[v]}`;text(lab,M+CW-150,y-12,{bold:v!=null&&v!=="NC",size:9,color:hex(noteCol(v))});
+   const np=d.photos.filter(p=>p.q===id).length;text(t+(np?`  (${np} photo${np>1?"s":""})`:""),M+6,y-12,{size:9});const lab=v==null?"Non noté":v==="NC"?"Non concerné":`${v}/5 – ${LABELS[v]}`;text(lab,M+CW-150,y-12,{bold:v!=null&&v!=="NC",size:9,color:hex(noteCol(v))});
    page.drawLine({start:{x:M,y:y-17},end:{x:M+CW,y:y-17},thickness:.4,color:LINE});y-=17})}
 
  const txt=[["Problème signalé",d.probleme==="Oui"?(d.probDesc||"Oui (sans description)"):d.probleme||"Non précisé"],["Ce que le client apprécie",d.positifs],["À améliorer",d.ameliorer],["Besoins / prestations supplémentaires",d.besoins]].filter(r=>r[1]);
  if(txt.length){h2("Commentaires du client");txt.forEach(([l,v])=>{ensure(28);text(l,M,y-9,{bold:1,size:9,color:NAVY2});y-=13;para(v,M,CW,{size:9.5});y-=6})}
 
- if(d.photos.length){h2("Photos");const sz=(CW-18)/4;let col=0;ensure(sz+8);
-  for(const p of d.photos){const im=await embed(p);if(!im)continue;if(col===4){col=0;y-=sz+8;ensure(sz+8)}const k=Math.min(sz/im.width,sz/im.height);page.drawImage(im,{x:M+col*(sz+6),y:y-im.height*k,width:im.width*k,height:im.height*k});col++}y-=sz+8}
+ if(d.photos.length){h2("Photos du client");const sz=(CW-18)/4;
+  const groups=[...QS.map(q=>q.id),""].map(q=>[q,d.photos.filter(p=>p.q===q)]).filter(g=>g[1].length);
+  for(const [q,list] of groups){ensure(sz+24);text(qLabel(q),M,y-9,{bold:1,size:9,color:NAVY2});y-=14;let col=0;
+   for(const p of list){const im=await embed(p.u);if(!im)continue;if(col===4){col=0;y-=sz+6;ensure(sz+6)}const k=Math.min(sz/im.width,sz/im.height);page.drawImage(im,{x:M+col*(sz+6),y:y-im.height*k,width:im.width*k,height:im.height*k});col++}
+   y-=sz+10}}
 
  h2("Validation");ensure(100);text(`${d.nom||""}${d.fonction?" – "+d.fonction:""} · le ${frDate(d.date)}`,M,y-9,{size:9});y-=14;
  const sg=await embed(d.signature);if(sg){const k=Math.min(220/sg.width,80/sg.height);page.drawRectangle({x:M,y:y-88,width:240,height:88,borderColor:LINE,borderWidth:.6});page.drawImage(sg,{x:M+10,y:y-84,width:sg.width*k,height:sg.height*k});y-=96}
@@ -449,7 +460,7 @@ function fields(d){const {score,n}=index(d);const F=[];const add=(k,v)=>F.push([
  QS.forEach(q=>{const v=d.notes[q.id];add(q.sec+" – "+q.label,v==null?"":v==="NC"?"N/C":v+"/5")});
  add("Conforme au contrat",d.conforme);add("Problème signalé",d.probleme==="Oui"?"Oui : "+(d.probDesc||""):d.probleme);
  add("Ce que le client apprécie",d.positifs);add("À améliorer",d.ameliorer);add("Besoins supplémentaires",d.besoins);
- add("Rappel souhaité",d.recontact);add("Points à traiter",alertes(d).join(", "));add("Référence",d.ref);return F}
+ add("Photos jointes",d.photos.length?d.photos.length+" (dans le PDF)":"");add("Rappel souhaité",d.recontact);add("Points à traiter",alertes(d).join(", "));add("Référence",d.ref);return F}
 async function pushWebhook(d){if(!CONFIG.webhook)return;try{const p=new URLSearchParams();fields(d).forEach(([k,v])=>p.append(k,v));p.append("date_iso",d.date||"");await fetch(CONFIG.webhook,{method:"POST",mode:"no-cors",body:p})}catch(e){}}
 let lastPdf=null;
 function mailHtml(d){const {score}=index(d);const c=colorOf(score);const al=alertes(d);
@@ -459,7 +470,7 @@ function mailHtml(d){const {score}=index(d);const c=colorOf(score);const al=aler
  <p style="font-size:18px;margin:0 0 12px"><b style="color:${c}">${score==null?"–":String(score).replace(".",",")}/100 – ${classe(score)}</b></p>
  ${al.length?`<p style="background:#fde7e7;color:#d23b3b;padding:8px 12px;border-radius:6px;font-weight:bold">À traiter : ${esc(al.join(" · "))}</p>`:""}
  <table style="border-collapse:collapse;font-size:13px">${rows}</table><p style="color:#64707d;font-size:12px">Le rapport complet est en pièce jointe (PDF).</p></div>`}
-async function lighterPhotos(d,mx,q){const c=JSON.parse(JSON.stringify(d));c.photos=await Promise.all(c.photos.map(u=>new Promise(res=>{const im=new Image();im.onload=()=>{const r=Math.min(1,mx/Math.max(im.width,im.height));const cv=document.createElement("canvas");cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL("image/jpeg",q))};im.onerror=()=>res(u);im.src=u})));return c}
+async function lighterPhotos(d,mx,q){const c=JSON.parse(JSON.stringify(d));c.photos=await Promise.all(c.photos.map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{const r=Math.min(1,mx/Math.max(im.width,im.height));const cv=document.createElement("canvas");cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);res({q:p.q,u:cv.toDataURL("image/jpeg",q)})};im.onerror=()=>res(p);im.src=p.u})));return c}
 async function send(){
  if(!check())return;
  const ov=$("#ov");$("#ovSpin").style.display="";$("#ovTxt").textContent="Envoi de votre avis… merci de patienter";$("#ovBtns").innerHTML="";ov.classList.add("on");
