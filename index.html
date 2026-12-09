@@ -518,7 +518,7 @@ function record(){const s=score();const clean=JSON.parse(JSON.stringify(V));dele
  clean.agent=agentSummary(clean.agents)||clean.agent||"";clean.agentsAbsents=(clean.agents||[]).filter(a=>a.statut==="Absent").length;clean.agentsRetard=(clean.agents||[]).filter(a=>a.statut==="En retard").length;
  Object.assign(clean,{score:s.score,nbNotes:s.nb,anomalies:s.anomalies,classement:s.classement,updatedAt:new Date().toISOString(),by:UID||""});return clean}
 async function save(){
- {const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'").replace(/\s+/g," ").trim().toUpperCase();const hit=SITES.find(s=>nz(s)===nz(V.etab));if(hit&&hit!==V.etab){V.etab=hit;$("#etab").value=hit;saveDraft()}if(!hit)V.etab="";}
+ {const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'").replace(/\s+/g," ").trim().toUpperCase();let perso=[];try{perso=JSON.parse(localStorage.getItem("mp_vq_sites_perso")||"[]")}catch(e){}const hit=SITES.find(s=>nz(s)===nz(V.etab))||perso.find(s=>nz(s)===nz(V.etab));if(hit&&hit!==V.etab){V.etab=hit;$("#etab").value=hit;saveDraft()}if(!hit)V.etab="";}
  if(!V.etab.trim()){ask("Restaurant à choisir dans la liste","Tapez les premières lettres du restaurant puis choisissez-le dans la liste proposée. S'il n'y est pas, choisissez « Autre (préciser en observation) ».",[["OK","btn-n",1]]);$('[data-tab="visite"]').click();$("#etab").focus();return}
  if(!DB){saveDraft();toast("Enregistré sur cet appareil uniquement");return}
  const body=record();
