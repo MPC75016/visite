@@ -443,9 +443,10 @@ async function buildPdf(d){
 
  if(d.photos.length){h2("Photos du client");const sz=(CW-18)/4;
   const groups=[...QS.map(q=>q.id),""].map(q=>[q,d.photos.filter(p=>p.q===q)]).filter(g=>g[1].length);
-  for(const [q,list] of groups){ensure(sz+24);text(qLabel(q),M,y-9,{bold:1,size:9,color:NAVY2});y-=14;let col=0;
-   for(const p of list){const im=await embed(p.u);if(!im)continue;if(col===4){col=0;y-=sz+6;ensure(sz+6)}const k=Math.min(sz/im.width,sz/im.height);page.drawImage(im,{x:M+col*(sz+6),y:y-im.height*k,width:im.width*k,height:im.height*k});col++}
-   y-=sz+10}}
+  for(const [q,list] of groups){ensure(sz+24);text(qLabel(q),M,y-9,{bold:1,size:9,color:NAVY2});y-=14;let col=0,rowH=0;
+   for(const p of list){const im=await embed(p.u);if(!im)continue;const k=Math.min(sz/im.width,sz/im.height),w=im.width*k,h=im.height*k;
+    if(col===4){col=0;y-=rowH+6;rowH=0}if(col===0)ensure(h+6);page.drawImage(im,{x:M+col*(sz+6),y:y-h,width:w,height:h});rowH=Math.max(rowH,h);col++}
+   y-=rowH+12}}
 
  h2("Validation");ensure(100);text(`${d.nom||""}${d.fonction?" – "+d.fonction:""} · le ${frDate(d.date)}`,M,y-9,{size:9});y-=14;
  const sg=await embed(d.signature);if(sg){const k=Math.min(220/sg.width,80/sg.height);page.drawRectangle({x:M,y:y-88,width:240,height:88,borderColor:LINE,borderWidth:.6});page.drawImage(sg,{x:M+10,y:y-84,width:sg.width*k,height:sg.height*k});y-=96}
