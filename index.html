@@ -517,7 +517,10 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.cla
 function record(){const s=score();const clean=JSON.parse(JSON.stringify(V));delete clean.id;
  clean.agent=agentSummary(clean.agents)||clean.agent||"";clean.agentsAbsents=(clean.agents||[]).filter(a=>a.statut==="Absent").length;clean.agentsRetard=(clean.agents||[]).filter(a=>a.statut==="En retard").length;
  Object.assign(clean,{score:s.score,nbNotes:s.nb,anomalies:s.anomalies,classement:s.classement,updatedAt:new Date().toISOString(),by:UID||""});return clean}
+const ENVOI=new Set();
 async function save(){
+ if(V.id&&ENVOI.has(V.id)){toast("Envoi en cours… patientez, inutile de réappuyer");return}
+ if(V.id&&!dirty&&!sigDirty&&V.photosDrive){toast("Visite déjà enregistrée et envoyée ✓");return}
  {const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'").replace(/\s+/g," ").trim().toUpperCase();let perso=[];try{perso=JSON.parse(localStorage.getItem("mp_vq_sites_perso")||"[]")}catch(e){}const hit=SITES.find(s=>nz(s)===nz(V.etab))||perso.find(s=>nz(s)===nz(V.etab));if(hit&&hit!==V.etab){V.etab=hit;$("#etab").value=hit;saveDraft()}if(!hit)V.etab="";}
  if(!V.etab.trim()){ask("Restaurant à choisir dans la liste","Tapez les premières lettres du restaurant puis choisissez-le dans la liste proposée. S'il n'y est pas, choisissez « Autre (préciser en observation) ».",[["OK","btn-n",1]]);$('[data-tab="visite"]').click();$("#etab").focus();return}
  if(!DB){saveDraft();toast("Enregistré sur cet appareil uniquement");return}
@@ -692,7 +695,8 @@ function postForm(fd){return new Promise(res=>{if(!navigator.onLine)return res({
  let done=false;const fin=r=>{if(done)return;done=true;setTimeout(()=>{f.remove();ifr.remove()},1500);res(r)};
  let started=false;const go=()=>{if(started)return;started=true;ifr.onload=()=>fin({ok:true});setTimeout(()=>fin({ok:false,msg:"délai dépassé"}),90000);document.body.appendChild(f);f.submit()};
  ifr.onload=go;document.body.appendChild(ifr);setTimeout(go,400)})}
-async function sendMail(id,d,popup){const st=$("#notionState");st.textContent="Envoi du rapport… ne fermez pas l'application";let ok=false,msg="";
+async function sendMail(id,d,popup){if(ENVOI.has(id)){toast("Envoi déjà en cours…");return false}ENVOI.add(id);try{return await sendMail_(id,d,popup)}finally{ENVOI.delete(id)}}
+async function sendMail_(id,d,popup){const st=$("#notionState");st.textContent="Envoi du rapport… ne fermez pas l'application";let ok=false,msg="";
  const whDone=d.webhook&&d.webhook.sentAt>=(d.updatedAt||"");const whP=whDone?Promise.resolve(true):pushWebhook(d);
  const net=(d.netlify&&d.netlify.sentAt>=(d.updatedAt||""))?{ok:true,already:1}:await sendNetlify(d);
  if(net.ok&&!net.already){const netlify={sentAt:new Date().toISOString()};try{await DB.collection("visites").doc(id).update({netlify})}catch(e){}if(V.id===id){V.netlify=netlify;saveDraft()}}
