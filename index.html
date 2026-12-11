@@ -387,12 +387,12 @@ const DIDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{con
   put:v=>open().then(db=>new Promise(res=>{const t=db.transaction("d","readwrite");t.objectStore("d").put(v,"cur");t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)})).catch(()=>false)}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let draftT=null;
-function saveDraft(){V._ts=Date.now();try{const c=JSON.parse(JSON.stringify(V));Object.values(c.items||{}).forEach(x=>{if(x.photos)x.photos=[]});localStorage.setItem("mp_vq_draft",JSON.stringify(c))}catch(e){}
+function saveDraft(){V._ts=Date.now();try{const c=JSON.parse(JSON.stringify(V));Object.values(c.items||{}).forEach(x=>{if(x.photos)x.photos=[]});localStorage.setItem("mp_vq_draft",JSON.stringify(c))}catch(e){try{localStorage.removeItem("mp_vq_draft")}catch(_){}}
  clearTimeout(draftT);draftT=setTimeout(flushDraft,200)}
 function flushDraft(){clearTimeout(draftT);try{DIDB.put(JSON.parse(JSON.stringify(V)))}catch(e){}}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem("mp_vq_draft")||"null");if(d&&d.ref)return d}catch(e){}return null}
 /* reprend les photos (et ce qui manque) depuis la copie complète */
-function fusionDraft(light,full){if(!full||!full.ref)return null;if(!light||light.ref!==full.ref)return light?null:full;
+function fusionDraft(light,full){if(!full||!full.ref)return null;if(!light)return full;if(light.ref!==full.ref)return (full._ts||0)>(light._ts||0)?full:null;
  const m=JSON.parse(JSON.stringify(light));let n=0;Object.entries(full.items||{}).forEach(([k,x])=>{if(x&&x.photos&&x.photos.length){m.items=m.items||{};const y=m.items[k]=m.items[k]||{};if(!y.photos||!y.photos.length){y.photos=x.photos;n++}}});
  if(!m.signature&&full.signature){m.signature=full.signature;n++}return n?m:null}
 function touch(){dirty=true;saveDraft();$("#saveState").textContent=(V.id?"Modifications non enregistrées":"Brouillon (non enregistré)")}
@@ -544,7 +544,7 @@ async function save(){
  const body=record();
  const btns=[$("#btnSave"),$("#btnSave2")];btns.forEach(b=>b.disabled=true);
  const id=V.id||("v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
- const done=()=>{V.id=id;dirty=false;saveDraft();$("#saveState").textContent="Visite enregistrée · "+V.ref;toast("Visite enregistrée ✓");sendMail(id,body,true)};
+ const cur=V;const done=()=>{if(V===cur){V.id=id;dirty=false;saveDraft();$("#saveState").textContent="Visite enregistrée · "+V.ref}toast("Visite enregistrée ✓");sendMail(id,body,true)};
  try{await DB.collection("visites").doc(id).set(body);done()}
  catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*800));try{await DB.collection("visites").doc(id).set(body);done();return}catch(e2){}}
   toast(e&&e.code==="quota_exceeded"?"Mémoire du téléphone pleine : retirez quelques photos":e&&e.code==="invalid_argument"?"Enregistrement impossible":"Enregistrement impossible, réessayez")}
@@ -554,7 +554,7 @@ async function sendNotion(id,body){const st=$("#notionState");st.textContent="En
  catch(e){st.textContent=nErr(e)}}
 $("#btnSave").onclick=save;$("#btnSave2").onclick=save;
 $("#btnNew").onclick=async()=>{if(dirty){const ok=await ask("Commencer une nouvelle visite ?","Les modifications non enregistrées de la visite en cours seront perdues.",[["Nouvelle visite","btn-d",1],["Annuler","btn-g",0]]);if(!ok)return}
- V=blank();dirty=false;saveDraft();paintAll();window.scrollTo(0,0)};
+ V=blank();dirty=false;saveDraft();flushDraft();paintAll();window.scrollTo(0,0)};
 
 /* ---------- Historique ---------- */
 function renderHist(){const q=$("#hSearch").value.trim().toLowerCase();const box=$("#hList");box.innerHTML="";
@@ -648,7 +648,7 @@ function fields(d){const sc=d.score==null?"":String(d.score).replace(".",",");co
  return F}
 /* Rapport en PDF (repli : version HTML si le PDF échoue) */
 async function reportFile(d,base){try{const b=await buildPdf(d);return new File([b],`Rapport-${base}.pdf`,{type:"application/pdf"})}
- catch(e){console.error(e);const keep=V;V=Object.assign(blank(),JSON.parse(JSON.stringify(d)));let html;try{html=await buildReport()}finally{V=keep}return new File([html],`Rapport-${base}.html`,{type:"text/html"})}}
+ catch(e){console.error(e);const keep=V;const tmp=Object.assign(blank(),JSON.parse(JSON.stringify(d)));V=tmp;let html;try{html=await buildReport()}finally{if(V===tmp)V=keep}return new File([html],`Rapport-${base}.html`,{type:"text/html"})}}
 async function mailData(d){const fd=new FormData();const sc=d.score==null?"–":String(d.score).replace(".",",");
  const nA=(d.agents||[]).filter(x=>x.statut==="Absent").length,nR=(d.agents||[]).filter(x=>x.statut==="En retard").length;const agT=[nA?nA+" absent"+(nA>1?"s":""):"",nR?nR+" retard"+(nR>1?"s":""):""].filter(Boolean).join(", ");
  fd.append("_subject",`Visite qualité – ${d.etab||"?"} – ${frDate(d.date)} – ${sc}/100 (${d.classement||""})${agT?" – Agents : "+agT:""}`);
@@ -944,22 +944,23 @@ function renderSuivi(){const S=sites();const box=$("#sites");box.innerHTML="";
    r.style.cursor="pointer";r.onclick=()=>openVisit(v);b.appendChild(r)});
   const nv=document.createElement("button");nv.className="btn btn-p btn-w";nv.style.marginTop="12px";nv.textContent="+ Nouvelle visite pour ce restaurant";
   nv.onclick=async()=>{if(dirty){const ok=await ask("Commencer une nouvelle visite ?","Les modifications non enregistrées de la visite en cours seront perdues.",[["Nouvelle visite","btn-d",1],["Annuler","btn-g",0]]);if(!ok)return}
-   const lastD=s.vs[s.vs.length-1].d;V=blank();V.etab=s.nom;V.agent=lastD.agent||"";if(Array.isArray(lastD.agents)&&lastD.agents.length)V.agents=lastD.agents.map(a=>({nom:a.nom||"",horaire:a.horaire||"",statut:"Présent",retard:""}));dirty=false;saveDraft();paintAll();$('[data-tab="visite"]').click()};
+   const lastD=s.vs[s.vs.length-1].d;V=blank();V.etab=s.nom;V.agent=lastD.agent||"";if(Array.isArray(lastD.agents)&&lastD.agents.length)V.agents=lastD.agents.map(a=>({nom:a.nom||"",horaire:a.horaire||"",statut:"Présent",retard:""}));dirty=false;saveDraft();flushDraft();paintAll();$('[data-tab="visite"]').click()};
   b.appendChild(nv);box.appendChild(d)});
 }
 $("#sSort").onchange=renderSuivi;
 
 /* ---------- Démarrage ---------- */
 renderZones();
-const draft=loadDraft();if(draft){V=Object.assign(blank(),draft);V.items=V.items||{};V.plan=V.plan||[];dirty=!draft.id}
+const rempli=d=>!!(d&&(d.etab||Object.keys(d.items||{}).length||d.signature));
+const draft=loadDraft();if(draft){V=Object.assign(blank(),draft);V.items=V.items||{};V.plan=V.plan||[];dirty=!draft.id&&rempli(draft)}
 paintAll();if(dirty)$("#saveState").textContent="Brouillon repris (non enregistré)";
 setTimeout(sizeSig,50);
 $("#etabList").innerHTML=SITES.map(n=>`<option value="${esc(n)}">`).join("");
 $("#hState").textContent="Chargement de l'historique…";$("#sState").textContent="Chargement du suivi…";
 window.addEventListener("beforeunload",e=>{if(dirty)saveDraft();flushDraft()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushDraft()});window.addEventListener("pagehide",flushDraft);
-DIDB.get().then(full=>{const m=fusionDraft(draft,full);if(!m)return;V=Object.assign(blank(),m);V.items=V.items||{};V.plan=V.plan||[];dirty=!m.id;paintAll();setTimeout(sizeSig,50);
- $("#saveState").textContent="Brouillon repris avec ses photos (non enregistré)";toast("Visite en cours reprise ✓")});
+DIDB.get().then(full=>{const m=fusionDraft(draft,full);if(!m)return;V=Object.assign(blank(),m);V.items=V.items||{};V.plan=V.plan||[];dirty=!m.id&&rempli(m);paintAll();setTimeout(sizeSig,50);
+ if(dirty){$("#saveState").textContent="Brouillon repris avec ses photos (non enregistré)";toast("Visite en cours reprise ✓")}});
 
 /* ---------- Stockage sur le téléphone (aucun compte) ---------- */
 const LDB=(()=>{const KEY="mp_vq_hist";const subs=[];
