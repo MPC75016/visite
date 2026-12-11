@@ -9,6 +9,10 @@
 <style>.logoimg{height:46px;width:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}</style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Visite qualité">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Visite qualité – MADY PROCLEAN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1020,5 +1024,22 @@ box.addEventListener("click",e=>{const it=e.target.closest(".ac-item");if(!it)re
 inp.addEventListener("blur",()=>setTimeout(()=>{box.hidden=true},200));
 document.addEventListener("click",e=>{if(!wrap.contains(e.target))box.hidden=true});
 })();
-</script></body>
+</script><div id="mpInstall" style="display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#0b2f4a;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:14px/1.35 Arial,sans-serif">
+<div style="display:flex;gap:10px;align-items:center"><img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:9px"><div id="mpInstTxt" style="flex:1"></div>
+<button type="button" id="mpInstOk" style="border:0;border-radius:9px;background:#38bdf8;color:#04263d;font-weight:700;padding:9px 12px">Installer</button><button type="button" id="mpInstNo" aria-label="Fermer" style="border:0;background:none;color:#fff;font-size:20px;padding:4px 6px">×</button></div></div>
+<script>
+(function(){ /* application installable : icône sur l'écran d'accueil, plein écran, hors ligne */
+  if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  var b=document.getElementById('mpInstall'),t=document.getElementById('mpInstTxt'),ok=document.getElementById('mpInstOk'),ev=null;
+  var dejaApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone; var vu=false;try{vu=localStorage.getItem('mp_install_ferme')==='1'}catch(e){}
+  if(dejaApp||vu)return;
+  document.getElementById('mpInstNo').onclick=function(){b.style.display='none';try{localStorage.setItem('mp_install_ferme','1')}catch(e){}};
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;t.innerHTML='<b>Installer l\'application</b><br>Icône sur l\'écran d\'accueil, plein écran, marche sans réseau.';b.style.display='block'});
+  ok.onclick=function(){if(ev){ev.prompt();ev.userChoice.finally(function(){b.style.display='none'})}else b.style.display='none'};
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+  if(ios){t.innerHTML='<b>Installer l\'application</b><br>Touchez <b>Partager</b> (carré avec flèche) puis <b>« Sur l\'écran d\'accueil »</b>.';ok.style.display='none';setTimeout(function(){b.style.display='block'},1500)}
+  addEventListener('appinstalled',function(){b.style.display='none'});
+})();
+</script>
+</body>
 </html>
