@@ -676,18 +676,26 @@ function mailSubject(d){const sc=d.score==null?"–":String(d.score).replace("."
  const urg=d.score!=null&&(d.score<65||(d.anomalies||0)>=3);return `${urg?"⚠️ URGENT – contre-visite – ":""}Visite qualité – ${d.etab||"?"} – ${frDate(d.date)} – ${sc}/100 (${d.classement||""})${agT?" – Agents : "+agT:""}`}
 function mailHtml(d,note){const e=x=>String(x==null?"":x).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(/\n/g,"<br>");
  const rows=fields(d).filter(([k,v])=>v!=="").map(([k,v])=>`<tr><td style="padding:4px 10px;border:1px solid #ddd;background:#f4f6f8;font-weight:600">${e(k)}</td><td style="padding:4px 10px;border:1px solid #ddd">${e(v)}</td></tr>`).join("");
- return `<div style="font-family:Arial,sans-serif;font-size:13px"><p>Bonjour,</p><p>Voici le rapport de la visite qualité. En pièce jointe : <b>fichier .zip</b> avec le rapport PDF, la fiche Excel et les photos.</p>${note?`<p><b>${e(note)}</b></p>`:""}<table style="border-collapse:collapse">${rows}</table></div>`}
+ return `<div style="font-family:Arial,sans-serif;font-size:13px"><p>Bonjour,</p><p>Voici le rapport de la visite qualité. En pièce jointe : <b>le rapport PDF</b>.</p>${note?`<p><b>${e(note)}</b></p>`:""}<table style="border-collapse:collapse">${rows}</table></div>`}
 async function pushZip(d,st){if(!CONFIG.zipHook)return true;const base=`${(d.date||"").replace(/-/g,"")}_${fname(d.etab)}_${(d.ref||"").replace(/[^A-Za-z0-9-]/g,"")}`;
- const files=[];try{let pb=await buildPdf(d);for(const [mx,q] of [[420,.5],[320,.45]]){if(pb.length<=2.6e6)break;pb=await buildPdf(await lighter(d,mx,q))}files.push([`${base}_rapport.pdf`,pb])}catch(e){}
- let n=0;ITEMS.forEach(I=>(((d.items||{})[I.id]||{}).photos||[]).forEach(ph=>{n++;if(ph.url&&ph.url.startsWith("data:")){const b=atob(ph.url.split(",")[1]||"");const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);files.push([`photos/${ph.ref||"P"+n}_${fname(I.zone)}_${fname(I.label)}.jpg`,u])}}));
+ const b64=u=>{let bin="";for(let k=0;k<u.length;k+=32768)bin+=String.fromCharCode.apply(null,u.subarray(k,k+32768));return btoa(bin)};
+ const commun=p=>{p.append("type","visite");p.append("restaurant",d.etab||"");p.append("ref",d.ref||"");p.append("date_iso",d.date||"");p.append("dest",CONFIG.mail||"");p.append("cc",CONFIG.cc||"")};
+ let pdf=null;try{let pb=await buildPdf(d);for(const [mx,q] of [[420,.5],[320,.45],[240,.4]]){if(pb.length<=2.9e6)break;pb=await buildPdf(await lighter(d,mx,q))}pdf=pb}catch(e){}
+ /* 1) Photos, fiche Excel et signature : rangées dans le Drive, sans mail */
+ const files=[];let n=0;ITEMS.forEach(I=>(((d.items||{})[I.id]||{}).photos||[]).forEach(ph=>{n++;if(ph.url&&ph.url.startsWith("data:")){const b=atob(ph.url.split(",")[1]||"");const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);files.push([`photos/${ph.ref||"P"+n}_${fname(I.zone)}_${fname(I.label)}.jpg`,u])}}));
  try{files.push([`${base}_fiche.xlsx`,new Uint8Array(await buildXlsx(d))])}catch(e){}
  if(d.signature&&String(d.signature).startsWith("data:")){const b=atob(d.signature.split(",")[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);files.push([`${base}_signature.png`,u])}
  const parts=[];let cur=[],sz=0;for(const f of files){if(cur.length&&sz+f[1].length>2.8e6){parts.push(cur);cur=[];sz=0}cur.push(f);sz+=f[1].length}if(cur.length)parts.push(cur);
- let ok=true;for(let i=0;i<parts.length;i++){if(st)st.textContent=`Envoi du dossier vers le Drive${parts.length>1?` (${i+1}/${parts.length})`:""}… ne fermez pas l'application`;
+ let ok=true;for(let i=0;i<parts.length;i++){if(st)st.textContent=`Envoi des photos vers le Drive${parts.length>1?` (${i+1}/${parts.length})`:""}… ne fermez pas l'application`;
   const z=new JSZip();parts[i].forEach(([nm,u])=>z.file(nm,u));const zb=await z.generateAsync({type:"uint8array",compression:"STORE"});
-  let bin="";for(let k=0;k<zb.length;k+=32768)bin+=String.fromCharCode.apply(null,zb.subarray(k,k+32768));
-  const p=new URLSearchParams();p.append("nom",`${base}${parts.length>1?`_partie${i+1}sur${parts.length}`:""}.zip`);p.append("restaurant",d.etab||"");p.append("ref",d.ref||"");p.append("date_iso",d.date||"");p.append("fichier",btoa(bin));p.append("dest",CONFIG.mail||"");p.append("cc",CONFIG.cc||"");p.append("sujet",mailSubject(d)+(parts.length>1?` (envoi ${i+1}/${parts.length})`:""));p.append("corps",mailHtml(d,parts.length>1?`Envoi ${i+1}/${parts.length} : les photos sont réparties sur ${parts.length} mails.`:""));
+  const p=new URLSearchParams();commun(p);p.append("mail","non");p.append("nom",`${base}_photos${parts.length>1?`_partie${i+1}sur${parts.length}`:""}.zip`);p.append("fichier",b64(zb));
   try{await fetch(CONFIG.zipHook,{method:"POST",mode:"no-cors",body:p})}catch(e){ok=false}}
+ /* 2) Un seul mail par visite, avec le rapport PDF en pièce jointe (aussi rangé dans le Drive) */
+ if(pdf){if(st)st.textContent="Envoi du rapport par mail… ne fermez pas l'application";
+  const p=new URLSearchParams();commun(p);p.append("mail","oui");p.append("nom",`${base}_rapport.pdf`);p.append("fichier",b64(pdf));p.append("sujet",mailSubject(d));
+  p.append("corps",mailHtml(d,parts.length?`Photos, fiche Excel et signature : enregistrées dans le Drive (dossier VISITES QUALITE › ${d.etab||""} – ${(d.date||"").split("-").reverse().join("-")}).`:""));
+  try{await fetch(CONFIG.zipHook,{method:"POST",mode:"no-cors",body:p})}catch(e){ok=false}}
+ else ok=false;
  return ok}
 async function shrinkURL(u,mx,q){try{const im=new Image();im.src=u;await im.decode();const r=Math.min(1,mx/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}catch(e){return u}}
 async function lighter(d,mx,q){const c=JSON.parse(JSON.stringify(d));for(const x of Object.values(c.items||{}))for(const ph of (x.photos||[]))if(ph.url&&ph.url.startsWith("data:"))ph.url=await shrinkURL(ph.url,mx,q);return c}
