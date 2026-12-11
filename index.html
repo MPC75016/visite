@@ -376,8 +376,21 @@ function score(){let sum=0,n=0,an=0;ITEMS.forEach(I=>{const x=V.items[I.id];if(!
 function evaluated(){return ITEMS.filter(I=>{const x=V.items[I.id];return x&&x.note!==null&&x.note!==undefined}).length}
 
 /* ---------- Brouillon local ---------- */
-function saveDraft(){try{localStorage.setItem("mp_vq_draft",JSON.stringify(V))}catch(e){try{const c=JSON.parse(JSON.stringify(V));Object.values(c.items||{}).forEach(x=>{if(x.photos)x.photos=[]});localStorage.setItem("mp_vq_draft",JSON.stringify(c))}catch(e2){}}}
+/* Brouillon en double : copie légère immédiate (texte, sans photos) + copie complète avec photos dans IndexedDB (plusieurs centaines de Mo).
+   Si l'appli plante ou si le téléphone ferme la page (appareil photo, appel…), tout est repris à la réouverture. */
+const DIDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open("mp_vq_brouillon",1);r.onupgradeneeded=()=>r.result.createObjectStore("d");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ return{get:()=>open().then(db=>new Promise(res=>{const q=db.transaction("d").objectStore("d").get("cur");q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null),
+  put:v=>open().then(db=>new Promise(res=>{const t=db.transaction("d","readwrite");t.objectStore("d").put(v,"cur");t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)})).catch(()=>false)}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+let draftT=null;
+function saveDraft(){V._ts=Date.now();try{const c=JSON.parse(JSON.stringify(V));Object.values(c.items||{}).forEach(x=>{if(x.photos)x.photos=[]});localStorage.setItem("mp_vq_draft",JSON.stringify(c))}catch(e){}
+ clearTimeout(draftT);draftT=setTimeout(flushDraft,200)}
+function flushDraft(){clearTimeout(draftT);try{DIDB.put(JSON.parse(JSON.stringify(V)))}catch(e){}}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem("mp_vq_draft")||"null");if(d&&d.ref)return d}catch(e){}return null}
+/* reprend les photos (et ce qui manque) depuis la copie complète */
+function fusionDraft(light,full){if(!full||!full.ref)return null;if(!light||light.ref!==full.ref)return light?null:full;
+ const m=JSON.parse(JSON.stringify(light));let n=0;Object.entries(full.items||{}).forEach(([k,x])=>{if(x&&x.photos&&x.photos.length){m.items=m.items||{};const y=m.items[k]=m.items[k]||{};if(!y.photos||!y.photos.length){y.photos=x.photos;n++}}});
+ if(!m.signature&&full.signature){m.signature=full.signature;n++}return n?m:null}
 function touch(){dirty=true;saveDraft();$("#saveState").textContent=(V.id?"Modifications non enregistrées":"Brouillon (non enregistré)")}
 
 /* ---------- Rendu formulaire ---------- */
@@ -931,7 +944,10 @@ paintAll();if(dirty)$("#saveState").textContent="Brouillon repris (non enregistr
 setTimeout(sizeSig,50);
 $("#etabList").innerHTML=SITES.map(n=>`<option value="${esc(n)}">`).join("");
 $("#hState").textContent="Chargement de l'historique…";$("#sState").textContent="Chargement du suivi…";
-window.addEventListener("beforeunload",e=>{if(dirty)saveDraft()});
+window.addEventListener("beforeunload",e=>{if(dirty)saveDraft();flushDraft()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushDraft()});window.addEventListener("pagehide",flushDraft);
+DIDB.get().then(full=>{const m=fusionDraft(draft,full);if(!m)return;V=Object.assign(blank(),m);V.items=V.items||{};V.plan=V.plan||[];dirty=!m.id;paintAll();setTimeout(sizeSig,50);
+ $("#saveState").textContent="Brouillon repris avec ses photos (non enregistré)";toast("Visite en cours reprise ✓")});
 
 /* ---------- Stockage sur le téléphone (aucun compte) ---------- */
 const LDB=(()=>{const KEY="mp_vq_hist";const subs=[];
