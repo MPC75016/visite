@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4f6c">
+<title>Rapports clients · MADY PROCLEAN</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0a161d);--card:light-dark(#fff,#11222c);--ink:light-dark(#0d2633,#e4eff5);--mut:light-dark(#587180,#8ea8b6);--line:light-dark(#d9e4eb,#20384a);--main:#0b4f6c;--main2:#0e6589;--ok:light-dark(#14915b,#5fd39b);--warn:light-dark(#b86e00,#f2b134);--bad:#d8432f;--soft:light-dark(#eef4f8,#0f2530)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{background:var(--main);color:#fff;padding:18px max(4vw,14px) 0}
+.wrap{max-width:1100px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hd img{width:44px;height:44px;border-radius:10px;background:#fff;object-fit:contain}
+.hd h1{margin:0;font-size:clamp(20px,3vw,26px);font-weight:800;flex:1}
+.hd .who{font-size:14px;opacity:.85}
+.hd a,.hd button.lk{color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:600;font-size:14px;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-top:14px}
+.tabs button{border:0;background:none;color:#cfe3ee;padding:10px 14px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:#fff;border-bottom-color:#f2b134}
+.tabs .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:#f2b134;color:#0d2633;font-size:12px;text-align:center}
+main{padding:20px max(4vw,14px) 60px}
+.intro{color:var(--mut);margin:0 0 16px;font-size:15px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input{flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.list{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ch{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.sc{width:58px;height:58px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.ci{flex:1}
+.ci h2{margin:0;font-size:18px}
+.ci .m{color:var(--mut);font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--main2);margin-right:4px}
+.chip.w{background:light-dark(#fff3dc,#3a2a0c);color:var(--warn)}
+.chip.ok{background:light-dark(#e2f5ec,#0f3324);color:var(--ok)}
+.chip.ko{background:light-dark(#fde7e7,#3a1512);color:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.btn.p{background:var(--main);border-color:var(--main);color:#fff}
+.btn.d{color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:default}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mut)}
+.form .full{grid-column:1/-1}
+.form input,.form textarea{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-weight:500;color:var(--ink)}
+.form textarea{min-height:92px;resize:vertical}
+.form .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:600}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.acts .sp{flex:1}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgba(5,20,28,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.md{background:var(--card);border-radius:16px;padding:22px;max-width:620px;width:100%;max-height:90vh;overflow:auto}
+.md h3{margin:0 0 8px}
+.prev{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;margin:10px 0;color:#0d2633}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0d2633;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;max-width:90vw}
+@media(max-width:640px){.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="hd"><img src="icon-192.png" alt=""><h1>Rapports de visite · envoi aux clients</h1><span class="who" id="who"></span><a href="https://mpc75016.github.io/portail/">← Portail</a></div>
+  <nav class="tabs" id="tabs">
+    <button data-t="a_valider" aria-selected="true">À valider<span class="n" id="nA"></span></button>
+    <button data-t="envoye" aria-selected="false">Envoyés</button>
+    <button data-t="refuse" aria-selected="false">Non envoyés</button>
+  </nav>
+</div></header>
+<main><div class="wrap">
+  <p class="intro" id="intro"></p>
+  <div class="tools"><input id="q" type="search" placeholder="Rechercher un site, un contrôleur…" aria-label="Rechercher"></div>
+  <div class="list" id="list"><div class="empty">Chargement…</div></div>
+</div></main>
+<div class="ov" id="ov" hidden><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+<div class="ov" id="login" hidden style="background:var(--main)"><div class="md" style="max-width:420px"><h3>Rapports clients MADY PROCLEAN</h3><p id="lmsg" style="margin:0 0 12px">Accès réservé à la direction. La connexion se fait sur le portail MADY PROCLEAN.</p><button class="btn p" id="lbtn">Se connecter via le portail</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB='https://okdxjoiknlaysqcynrbv.supabase.co',SBK='sb_publishable_H19oquUASC_vLpJJHRex4g_YFd8pxX7';
+const PORTAIL='https://mpc75016.github.io/portail/';
+const sb=window.supabase.createClient(SB,SBK,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'mpcAuth'}});
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const frDate=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const dLong=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return`${d} ${MOIS[m-1]} ${y}`};
+const fr=n=>n==null?'–':String(Math.round(n*10)/10).replace('.',',');
+const colScore=s=>s==null?'#64707d':s>=85?'#14915b':s>=65?'#c77a00':'#d23b3b';
+const key=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\bAU BUREAU\b/g,'AB').replace(/\bBURGER KING\b/g,'BK').replace(/\bHIPPOPOTAMUS\b/g,'HIPPO').replace(/[^A-Z0-9]+/g,' ').trim();
+const emailOk=s=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s);
+const splitM=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4200)}
+const toPortal=()=>{location.href=PORTAIL+'?retour='+encodeURIComponent(location.href.split('#')[0])};
+$('#lbtn').onclick=toPortal;
+
+let ROWS=[],MAILS={},PLAN={},TAB='a_valider',OPEN=null,ME='';
+
+async function start(){
+  const{data}=await sb.auth.getSession();
+  if(!data.session){$('#login').hidden=false;return}
+  ME=data.session.user.email;$('#who').textContent=ME;
+  const{data:ok}=await sb.rpc('suis_direction');
+  if(ok!==true){$('#lmsg').textContent="Cette page est réservée à la direction. Votre compte n'y a pas accès.";$('#lbtn').textContent='Retour au portail';$('#lbtn').onclick=()=>location.href=PORTAIL;$('#login').hidden=false;return}
+  await load();
+}
+async function load(){
+  const[a,b,c]=await Promise.all([
+    sb.from('visites_envois').select('*').order('date_visite',{ascending:false}).order('heure',{ascending:false}).limit(400),
+    sb.from('clients_mails').select('*'),
+    sb.from('planning_config').select('data').eq('id','main').maybeSingle()]);
+  if(a.error){$('#list').innerHTML=`<div class="empty">Lecture impossible : ${esc(a.error.message)}</div>`;return}
+  ROWS=a.data||[];MAILS={};(b.data||[]).forEach(m=>MAILS[m.restaurant_key]=m.emails);
+  PLAN={};((c.data&&c.data.data&&c.data.data.sites)||[]).forEach(s=>{if(s.email)PLAN[key(s.name)]=s.email});
+  render();
+}
+// adresses proposées : celles du dernier envoi pour ce site, sinon celles de l'appli Plannings
+function mailsFor(r){const k=key(r.restaurant);if(MAILS[k])return MAILS[k];if(PLAN[k])return PLAN[k];
+  const hit=Object.keys(PLAN).find(p=>p&&(k.includes(p)||p.includes(k)));return hit?PLAN[hit]:''}
+const defSubject=r=>`Rapport de visite qualité – ${r.restaurant} – ${frDate(r.date_visite)}`;
+const defMsg=r=>`Notre responsable qualité s'est rendu sur votre site ${r.restaurant} le ${dLong(r.date_visite)}${r.heure?' à '+r.heure.replace(':','h'):''} pour contrôler la qualité de nos prestations de nettoyage.\n\nVous trouverez ci-joint le rapport de cette visite.`;
+function mailHtml(r,msg,withScore){
+  const p=esc(msg).split(/\n{2,}/).map(x=>`<p style="margin:0 0 12px">${x.replace(/\n/g,'<br>')}</p>`).join('');
+  const td='padding:8px 10px;border-bottom:1px solid #e3eaef;';
+  const rows=[['Site',r.restaurant],['Date de la visite',dLong(r.date_visite)+(r.heure?' à '+r.heure.replace(':','h'):'')],...(withScore&&r.score!=null?[['Note qualité',`${fr(r.score)} / 100${r.classement?' – '+r.classement:''}`]]:[])];
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#0d2633;max-width:620px;font-size:15px;line-height:1.5"><div style="background:#0b4f6c;color:#ffffff;padding:16px 20px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">MADY PROCLEAN</div><div style="font-size:20px;font-weight:bold">Rapport de visite qualité</div></div><div style="padding:18px 20px;border:1px solid #d9e4eb;border-top:0;border-radius:0 0 10px 10px"><p style="margin:0 0 12px">Bonjour,</p>${p}<table style="border-collapse:collapse;width:100%;font-size:14px;margin:4px 0 14px">${rows.map(([l,v])=>`<tr><td style="${td}color:#587180;width:40%">${esc(l)}</td><td style="${td}"><b>${esc(v)}</b></td></tr>`).join('')}</table><p style="margin:0 0 12px">Pour toute question sur ce rapport, il vous suffit de répondre à cet e-mail.</p><p style="margin:0">Cordialement,<br>L’équipe MADY PROCLEAN</p></div></div>`}
+
+function render(){
+  const nA=ROWS.filter(r=>r.statut==='a_valider').length;$('#nA').textContent=nA||'';
+  $('#intro').textContent={a_valider:"Rapports des visites qualité en attente de votre décision. Le client reçoit le même rapport que vous, sans la partie « Agents sur site ». Le mail part de contact@madyproclean.com, avec le rapport en PDF joint.",envoye:'Rapports déjà envoyés aux clients.',refuse:'Rapports que vous avez choisi de ne pas envoyer. Vous pouvez les remettre à valider.'}[TAB];
+  const q=key($('#q').value);
+  const L=ROWS.filter(r=>r.statut===TAB&&(!q||key(r.restaurant+' '+(r.controleur||'')).includes(q)));
+  if(!L.length){$('#list').innerHTML=`<div class="empty">${TAB==='a_valider'?'Aucun rapport en attente. Les nouvelles visites qualité apparaîtront ici automatiquement.':'Aucun rapport ici pour le moment.'}</div>`;return}
+  $('#list').innerHTML=L.map(card).join('');
+}
+function card(r){const c=colScore(r.score==null?null:Number(r.score));
+  const st=r.statut==='envoye'?`<span class="chip ok">Envoyé le ${frDate(r.decide_le)}${r.decide_par?' par '+esc(r.decide_par.split('@')[0]):''}</span>${r.modifie_apres_envoi?'<span class="chip w">Visite modifiée après l’envoi</span>':''}`:r.statut==='refuse'?`<span class="chip ko">Non envoyé${r.decide_par?' · '+esc(r.decide_par.split('@')[0]):''}</span>`:'';
+  const open=OPEN===r.ref;
+  return `<div class="card" data-ref="${esc(r.ref)}"><div class="ch"><div class="sc" style="background:${c}1f;color:${c}">${r.score==null?'–':Math.round(r.score)}</div>
+   <div class="ci"><h2>${esc(r.restaurant)}</h2><div class="m">${esc(dLong(r.date_visite))}${r.heure?' à '+esc(r.heure):''} · contrôleur : ${esc(r.controleur||'—')}${r.classement?' · '+esc(r.classement):''}</div>
+   <div style="margin-top:6px">${st}${r.statut==='envoye'&&r.destinataires?`<span class="hint">À : ${esc(r.destinataires)}</span>`:''}</div></div>
+   <div class="acts" style="margin:0"><button class="btn" data-a="pdf">Voir le rapport client (PDF)</button>
+   ${r.statut==='a_valider'?`<button class="btn p" data-a="open">${open?'Fermer':'Préparer l’envoi'}</button>`:r.statut==='envoye'?`<button class="btn" data-a="open">${open?'Fermer':'Renvoyer'}</button>`:`<button class="btn" data-a="back">Remettre à valider</button>`}</div></div>
+   ${open?formHtml(r):''}</div>`}
+function formHtml(r){return `<div class="form">
+   <label class="full">Destinataires (client)<input name="to" value="${esc(mailsFor(r))}" placeholder="adresse@client.fr, autre@client.fr"><span class="hint">${mailsFor(r)?'Adresse reprise du dernier envoi ou de l’appli Plannings : vérifiez-la.':'Aucune adresse connue pour ce site : saisissez celle du client. Elle sera retenue pour la prochaine fois.'}</span></label>
+   <label>Copie (facultatif)<input name="cc" placeholder="adresse en copie"></label>
+   <label>Objet<input name="subject" value="${esc(defSubject(r))}"></label>
+   <label class="full">Message<textarea name="msg">${esc(defMsg(r))}</textarea></label>
+   <label class="chk full"><input type="checkbox" name="score"${r.score!=null?' checked':''}> Indiquer la note qualité dans le mail</label>
+   <div class="acts full"><button class="btn p" data-a="send">Valider et envoyer au client</button><button class="btn" data-a="preview">Aperçu du mail</button><span class="sp"></span>${r.statut==='a_valider'?'<button class="btn d" data-a="refuse">Ne pas envoyer</button>':''}</div></div>`}
+function formVals(el){const f=el.querySelector('.form');return{to:splitM(f.querySelector('[name=to]').value),cc:splitM(f.querySelector('[name=cc]').value),subject:f.querySelector('[name=subject]').value.trim(),msg:f.querySelector('[name=msg]').value.trim(),score:f.querySelector('[name=score]').checked}}
+function dlg(html){$('#md').innerHTML=html;$('#ov').hidden=false;return new Promise(res=>{$('#md').onclick=e=>{const b=e.target.closest('[data-r]');if(b){$('#ov').hidden=true;res(b.dataset.r==='1')}}})}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('#tabs button');if(t){TAB=t.dataset.t;OPEN=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b===t));render();return}
+  const b=e.target.closest('[data-a]');if(!b)return;const el=b.closest('.card');const r=ROWS.find(x=>x.ref===el?.dataset.ref);if(!r)return;const a=b.dataset.a;
+  if(a==='open'){OPEN=OPEN===r.ref?null:r.ref;render();return}
+  if(a==='pdf'){const w=window.open('','_blank');const{data,error}=await sb.storage.from('rapports-clients').createSignedUrl(r.pdf_path,600);if(error||!data){w&&w.close();toast('Rapport introuvable');return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
+  if(a==='preview'){const v=formVals(el);await dlg(`<h3>Aperçu du mail</h3><p class="hint">De : contact@madyproclean.com · À : ${esc(v.to.join(', ')||'—')}${v.cc.length?' · Cc : '+esc(v.cc.join(', ')):''}<br>Objet : ${esc(v.subject)} · Pièce jointe : rapport PDF</p><div class="prev">${mailHtml(r,v.msg,v.score)}</div><div class="acts"><span class="sp"></span><button class="btn p" data-r="0">Fermer</button></div>`);return}
+  if(a==='refuse'){const ok=await dlg(`<h3>Ne pas envoyer ce rapport ?</h3><p>${esc(r.restaurant)} · ${esc(dLong(r.date_visite))}</p><p class="hint">Le rapport passe dans « Non envoyés ». Vous pourrez le remettre à valider plus tard.</p><div class="acts"><span class="sp"></span><button class="btn" data-r="0">Annuler</button><button class="btn d" data-r="1">Ne pas envoyer</button></div>`);if(!ok)return;
+    const{error}=await sb.from('visites_envois').update({statut:'refuse',decide_par:ME,decide_le:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('ref',r.ref);
+    if(error){toast('Erreur : '+error.message);return}OPEN=null;toast('Rapport non envoyé');await load();return}
+  if(a==='back'){const{error}=await sb.from('visites_envois').update({statut:'a_valider',decide_par:null,decide_le:null,updated_at:new Date().toISOString()}).eq('ref',r.ref);if(error){toast('Erreur : '+error.message);return}toast('Rapport remis à valider');await load();return}
+  if(a==='send'){const v=formVals(el);
+    if(!v.to.length||!v.to.every(emailOk)||!v.cc.every(emailOk)){toast('Vérifiez les adresses e-mail');return}
+    if(!v.subject||!v.msg){toast("L'objet et le message ne peuvent pas être vides");return}
+    const ok=await dlg(`<h3>Envoyer le rapport au client ?</h3><p><b>${esc(r.restaurant)}</b> · visite du ${esc(dLong(r.date_visite))}</p><p>À : <b>${esc(v.to.join(', '))}</b>${v.cc.length?'<br>Cc : '+esc(v.cc.join(', ')):''}</p><p class="hint">Le mail part de contact@madyproclean.com avec le rapport client en PDF (sans la partie agents). Un mail envoyé ne peut pas être annulé.</p><div class="acts"><span class="sp"></span><button class="btn" data-r="0">Annuler</button><button class="btn p" data-r="1">Envoyer</button></div>`);if(!ok)return;
+    b.disabled=true;b.textContent='Envoi en cours…';
+    try{const{data:s}=await sb.auth.getSession();if(!s.session){toPortal();return}
+      const res=await fetch(`${SB}/functions/v1/visite-mail-client`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+s.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({ref:r.ref,to:v.to,cc:v.cc,subject:v.subject,html:mailHtml(r,v.msg,v.score)})});
+      const j=await res.json().catch(()=>({}));
+      if(!res.ok){toast({acces:"Envoi refusé : réservé à la direction.",contenu:'Adresses ou contenu invalides.',pdf_absent:'Le rapport PDF est absent.',pdf_illisible:'Le rapport PDF est illisible.',make:'Make a refusé l’envoi : réessayez dans un instant.',make_injoignable:'Make ne répond pas : vérifiez les « Envoyés » de contact@ avant de renvoyer.'}[j.error]||'Envoi impossible ('+(j.error||res.status)+')');b.disabled=false;b.textContent='Valider et envoyer au client';return}
+      OPEN=null;toast('Rapport envoyé à '+v.to.join(', '));await load()}
+    catch(er){toast('Résultat incertain (connexion) : vérifiez les « Envoyés » de contact@ avant de renvoyer.');b.disabled=false;b.textContent='Valider et envoyer au client'}}
+});
+$('#q').oninput=render;
+start();
+}
+</script>
+</body>
+</html>
