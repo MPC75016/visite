@@ -134,7 +134,7 @@ function mailHtml(r,msg,withScore){
 
 function render(){
   const nA=ROWS.filter(r=>r.statut==='a_valider').length;$('#nA').textContent=nA||'';
-  $('#intro').textContent={a_valider:"Rapports des visites qualité en attente de votre décision. Le client reçoit le même rapport que vous, sans la partie « Agents sur site ». Le mail part de contact@madyproclean.com, avec le rapport en PDF joint.",envoye:'Rapports déjà envoyés aux clients.',refuse:'Rapports que vous avez choisi de ne pas envoyer. Vous pouvez les remettre à valider.'}[TAB];
+  $('#intro').textContent={a_valider:"Rapports des visites qualité en attente de votre décision. Le client reçoit le même rapport que vous, sans la partie « Agents sur site ». Le mail part de suivi.controle.qualite@madyproclean.com, avec le rapport en PDF joint.",envoye:'Rapports déjà envoyés aux clients.',refuse:'Rapports que vous avez choisi de ne pas envoyer. Vous pouvez les remettre à valider.'}[TAB];
   const q=key($('#q').value);
   const L=ROWS.filter(r=>r.statut===TAB&&(!q||key(r.restaurant+' '+(r.controleur||'')).includes(q)));
   if(!L.length){$('#list').innerHTML=`<div class="empty">${TAB==='a_valider'?'Aucun rapport en attente. Les nouvelles visites qualité apparaîtront ici automatiquement.':'Aucun rapport ici pour le moment.'}</div>`;return}
@@ -164,7 +164,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const el=b.closest('.card');const r=ROWS.find(x=>x.ref===el?.dataset.ref);if(!r)return;const a=b.dataset.a;
   if(a==='open'){OPEN=OPEN===r.ref?null:r.ref;render();return}
   if(a==='pdf'){const w=window.open('','_blank');const{data,error}=await sb.storage.from('rapports-clients').createSignedUrl(r.pdf_path,600);if(error||!data){w&&w.close();toast('Rapport introuvable');return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
-  if(a==='preview'){const v=formVals(el);await dlg(`<h3>Aperçu du mail</h3><p class="hint">De : contact@madyproclean.com · À : ${esc(v.to.join(', ')||'—')}${v.cc.length?' · Cc : '+esc(v.cc.join(', ')):''}<br>Objet : ${esc(v.subject)} · Pièce jointe : rapport PDF</p><div class="prev">${mailHtml(r,v.msg,v.score)}</div><div class="acts"><span class="sp"></span><button class="btn p" data-r="0">Fermer</button></div>`);return}
+  if(a==='preview'){const v=formVals(el);await dlg(`<h3>Aperçu du mail</h3><p class="hint">De : suivi.controle.qualite@madyproclean.com · À : ${esc(v.to.join(', ')||'—')}${v.cc.length?' · Cc : '+esc(v.cc.join(', ')):''}<br>Objet : ${esc(v.subject)} · Pièce jointe : rapport PDF</p><div class="prev">${mailHtml(r,v.msg,v.score)}</div><div class="acts"><span class="sp"></span><button class="btn p" data-r="0">Fermer</button></div>`);return}
   if(a==='refuse'){const ok=await dlg(`<h3>Ne pas envoyer ce rapport ?</h3><p>${esc(r.restaurant)} · ${esc(dLong(r.date_visite))}</p><p class="hint">Le rapport passe dans « Non envoyés ». Vous pourrez le remettre à valider plus tard.</p><div class="acts"><span class="sp"></span><button class="btn" data-r="0">Annuler</button><button class="btn d" data-r="1">Ne pas envoyer</button></div>`);if(!ok)return;
     const{error}=await sb.from('visites_envois').update({statut:'refuse',decide_par:ME,decide_le:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('ref',r.ref);
     if(error){toast('Erreur : '+error.message);return}OPEN=null;toast('Rapport non envoyé');await load();return}
@@ -172,14 +172,14 @@ document.addEventListener('click',async e=>{
   if(a==='send'){const v=formVals(el);
     if(!v.to.length||!v.to.every(emailOk)||!v.cc.every(emailOk)){toast('Vérifiez les adresses e-mail');return}
     if(!v.subject||!v.msg){toast("L'objet et le message ne peuvent pas être vides");return}
-    const ok=await dlg(`<h3>Envoyer le rapport au client ?</h3><p><b>${esc(r.restaurant)}</b> · visite du ${esc(dLong(r.date_visite))}</p><p>À : <b>${esc(v.to.join(', '))}</b>${v.cc.length?'<br>Cc : '+esc(v.cc.join(', ')):''}</p><p class="hint">Le mail part de contact@madyproclean.com avec le rapport client en PDF (sans la partie agents). Un mail envoyé ne peut pas être annulé.</p><div class="acts"><span class="sp"></span><button class="btn" data-r="0">Annuler</button><button class="btn p" data-r="1">Envoyer</button></div>`);if(!ok)return;
+    const ok=await dlg(`<h3>Envoyer le rapport au client ?</h3><p><b>${esc(r.restaurant)}</b> · visite du ${esc(dLong(r.date_visite))}</p><p>À : <b>${esc(v.to.join(', '))}</b>${v.cc.length?'<br>Cc : '+esc(v.cc.join(', ')):''}</p><p class="hint">Le mail part de suivi.controle.qualite@madyproclean.com avec le rapport client en PDF (sans la partie agents). Un mail envoyé ne peut pas être annulé.</p><div class="acts"><span class="sp"></span><button class="btn" data-r="0">Annuler</button><button class="btn p" data-r="1">Envoyer</button></div>`);if(!ok)return;
     b.disabled=true;b.textContent='Envoi en cours…';
     try{const{data:s}=await sb.auth.getSession();if(!s.session){toPortal();return}
       const res=await fetch(`${SB}/functions/v1/visite-mail-client`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+s.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({ref:r.ref,to:v.to,cc:v.cc,subject:v.subject,html:mailHtml(r,v.msg,v.score)})});
       const j=await res.json().catch(()=>({}));
-      if(!res.ok){toast({acces:"Envoi refusé : réservé à la direction.",contenu:'Adresses ou contenu invalides.',pdf_absent:'Le rapport PDF est absent.',pdf_illisible:'Le rapport PDF est illisible.',make:'Make a refusé l’envoi : réessayez dans un instant.',make_injoignable:'Make ne répond pas : vérifiez les « Envoyés » de contact@ avant de renvoyer.'}[j.error]||'Envoi impossible ('+(j.error||res.status)+')');b.disabled=false;b.textContent='Valider et envoyer au client';return}
+      if(!res.ok){toast({acces:"Envoi refusé : réservé à la direction.",contenu:'Adresses ou contenu invalides.',pdf_absent:'Le rapport PDF est absent.',pdf_illisible:'Le rapport PDF est illisible.',make:'Make a refusé l’envoi : réessayez dans un instant.',make_injoignable:'Make ne répond pas : vérifiez les « Envoyés » de suivi.controle.qualite@ avant de renvoyer.'}[j.error]||'Envoi impossible ('+(j.error||res.status)+')');b.disabled=false;b.textContent='Valider et envoyer au client';return}
       OPEN=null;toast('Rapport envoyé à '+v.to.join(', '));await load()}
-    catch(er){toast('Résultat incertain (connexion) : vérifiez les « Envoyés » de contact@ avant de renvoyer.');b.disabled=false;b.textContent='Valider et envoyer au client'}}
+    catch(er){toast('Résultat incertain (connexion) : vérifiez les « Envoyés » de suivi.controle.qualite@ avant de renvoyer.');b.disabled=false;b.textContent='Valider et envoyer au client'}}
 });
 $('#q').oninput=render;
 start();
