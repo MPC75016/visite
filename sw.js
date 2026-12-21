@@ -1,6 +1,6 @@
 /* Fonctionnement hors ligne de l'application Visite qualité : la page et ses outils sont gardés sur le téléphone.
    Les envois (POST) ne passent jamais par ce fichier. */
-const C='mp-visite-v3';
+const C='mp-visite-v4';
 const SHELL=['./','./index.html','./satisfaction.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mp-visite-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

@@ -593,7 +593,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:6px}td,th{border:1px sol
 .a{margin-top:4px;color:#0b6f62}.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}figure{margin:0}figure img{width:120px;height:90px;object-fit:cover;border-radius:4px}figcaption{font-size:10px;color:#64707d}
 .score{display:flex;gap:10px}.score div{flex:1;border:1px solid #d5dbe2;border-radius:6px;padding:10px;text-align:center}.score b{display:block;font-size:20px;color:${colorOf(s.score)}}
 .sig img{max-height:110px;border:1px solid #d5dbe2;border-radius:6px}.pb{text-align:right;margin-bottom:10px}.pb button{font:bold 14px Arial;background:#0f9d8a;color:#fff;border:0;border-radius:8px;padding:10px 16px}
-@media print{.pb{display:none}body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body>
+@page{margin:0}@media print{.pb{display:none}body{margin:0;padding:16mm 14mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}tr{page-break-inside:avoid}}</style></head><body>
 <div class="pb"><button onclick="window.print()">Imprimer / enregistrer en PDF</button></div>
 <h1>MADY PROCLEAN | FICHE DE VISITE QUALITÉ</h1>
 <table class="info">${[0,2,4,6,8].map(i=>`<tr><td>${info[i][0]}</td><td>${esc(info[i][1])}</td><td>${info[i+1][0]}</td><td>${esc(info[i+1][1])}</td></tr>`).join("")}</table>
