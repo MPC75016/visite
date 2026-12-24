@@ -656,7 +656,7 @@ $("#btnCsvPlan").onclick=()=>{const rows=[];HIST.forEach(({d})=>(d.plan||[]).for
 const CONFIG={
  mail:"suivi.controle.qualite@madyproclean.com",   // adresse qui reçoit chaque rapport
  cc:"",                              // autre(s) adresse(s) en copie, séparées par des virgules
- webhook:"https://hook.eu1.make.com/u7jn4u3dzdxwsnsrdcryvt8a0qkwpjjg",
+ webhook:"https://okdxjoiknlaysqcynrbv.supabase.co/functions/v1/relais-make?cible=visite",
  zipHook:"https://hook.eu1.make.com/z32hicpfve7jstxfdnhocrc7angpd33u"                          // (plus tard) lien webhook Make.com pour créer la visite dans Notion
 };
 
@@ -745,7 +745,7 @@ function journalVisite(d){try{fetch(MP_SB+"/rest/v1/rpc/journal_visite",{method:
 async function pushWebhook(d){if(!CONFIG.webhook)return false;try{const p=new URLSearchParams();fields(d).forEach(([k,v])=>p.append(k,v));p.append("date_iso",d.date||"");p.append("prochaine_iso",d.prochaine||"");p.append("notion_body",notionBody(d));
   try{let pb=await buildPdf(d);for(const [mx,q] of [[420,.5],[320,.45],[240,.4]]){if(pb.length<=2.9e6)break;pb=await buildPdf(await lighter(d,mx,q))}let bin="";for(let i=0;i<pb.length;i+=32768)bin+=String.fromCharCode.apply(null,pb.subarray(i,i+32768));
    p.append("pdf_base64",btoa(bin));p.append("pdf_nom",`${(d.date||"").replace(/-/g,"")}_${fname(d.etab)}_${(d.ref||"").replace(/[^A-Za-z0-9-]/g,"")}.pdf`)}catch(e){p.append("pdf_base64","");p.append("pdf_nom","")}p.append("score_num",d.score==null?"":String(d.score));p.append("titre",`${d.etab||"Visite"} – ${frDate(d.date)}`);p.append("contre_visite",(d.score!=null&&d.score<65)?"true":"false");
- await fetch(CONFIG.webhook,{method:"POST",mode:"no-cors",body:p});return true}catch(e){return false}}
+ const r=await fetch(CONFIG.webhook,{method:"POST",body:p});return r.ok}catch(e){return false}}
 const slug=k=>String(k).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
 const onNetlify=()=>false; // hébergé sur GitHub Pages : envoi Netlify désactivé
 async function sendNetlify(d){if(!onNetlify())return{ok:false,msg:"page ouverte hors du lien"};
